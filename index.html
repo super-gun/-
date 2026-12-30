@@ -26,7 +26,7 @@
     }
     .font-luxury { font-family: 'Cinzel', 'Noto Sans KR', serif; }
 
-    /* Floating chess particles */
+    /* Ambient floating chess particles */
     .bg-particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
     .particle {
       position: absolute;
@@ -334,7 +334,7 @@
   </div>
 
   <script>
-    // Web Audio API sound effects
+    // Web Audio API SFX
     let audioCtx = null;
     function playSound(type) {
       try {
@@ -396,21 +396,39 @@
     };
 
     let db = null;
+    let dbOnline = false;
     (() => {
       const badge = document.getElementById('dbStatusText');
       try {
         if (window.firebase && firebase.initializeApp) {
           if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
           db = firebase.database();
-          badge.textContent = '● 온라인 DB 연결됨 (royale-chess-9642f)';
+          dbOnline = true;
+          badge.textContent = '● 온라인 DB 연결됨 (폴백 지원)';
         } else {
-          badge.textContent = '● 로컬 모드 (localStorage)';
+          badge.textContent = '● 로컬 모드 (BroadcastChannel)';
         }
       } catch (err) {
         console.warn('Firebase fallback:', err);
-        badge.textContent = '● 로컬 폴백 모드 (localStorage)';
+        db = null;
+        dbOnline = false;
+        badge.textContent = '● 로컬 폴백 모드 (안전 작동)';
       }
     })();
+
+    // Same-browser tab sync channel for friend rooms
+    const ROOMS_STORAGE_KEY = 'royale_chess_rooms_v1';
+    let roomChannel = null;
+    try {
+      if ('BroadcastChannel' in window) roomChannel = new BroadcastChannel('royale_chess_room_sync');
+    } catch (_) {}
+
+    function loadLocalRooms() {
+      try { return JSON.parse(localStorage.getItem(ROOMS_STORAGE_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    function saveLocalRooms(rooms) {
+      try { localStorage.setItem(ROOMS_STORAGE_KEY, JSON.stringify(rooms)); } catch (_) {}
+    }
 
     // Ambient floating chess pieces
     (() => {
@@ -428,8 +446,8 @@
       }
     })();
 
-    let currentUser = null, isGuest = false, activeRoomRef = null, roomListener = null;
-    let currentRoomCode = null, isHost = false, lastHandledMoveTs = 0;
+    let currentUser = null, isGuest = false, activeRoomRef = null, roomListener = null, localRoomPollId = null;
+    let currentRoomCode = null, isHost = false, lastHandledMoveTs = 0, roomStarted = false;
     let setupConfig = { diff: 'medium', targetScore: 3, timeLimit: 60 };
 
     function saveLocalUser(u) { try { localStorage.setItem('rc_user_' + u.id, JSON.stringify(u)); } catch (_) {} }
@@ -522,8 +540,12 @@
     }
 
     function detachRoomListener() {
-      if (activeRoomRef && roomListener) activeRoomRef.off('value', roomListener);
+      if (activeRoomRef && roomListener) {
+        try { activeRoomRef.off('value', roomListener); } catch (_) {}
+      }
       activeRoomRef = null; roomListener = null;
+      if (localRoomPollId) { clearInterval(localRoomPollId); localRoomPollId = null; }
+      roomStarted = false;
     }
 
     function handleLogout() {
@@ -559,6 +581,22 @@
 
     function openModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('modalOverlay').classList.remove('hidden'); }
     function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+
+    function copyTextFallback(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`방 코드 ${text} 복사 완료!`, 'success');
+      } catch (_) {
+        showToast('복사에 실패했습니다. 코드를 직접 선택하세요.', 'error');
+      }
+    }
 
     function openProfileModal() {
       const iconGrid = currentUser.ownedIcons.map(id => {
@@ -618,44 +656,230 @@
       `);
     }
 
-    function openFriendMenuModal() { openModal(`<div class="flex justify-between items-center mb-5"><h3 class="text-xl font-bold text-white">⚔️ 친구와 대전</h3><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button></div><div class="grid grid-cols-1 gap-3"><button type="button" onclick="createFriendRoom()" class="btn-gold py-4 rounded-2xl text-base">방 만들기 (4~8자리)</button><button type="button" onclick="openJoinRoomModal()" class="btn-neon py-4 rounded-2xl text-base">방 들어가기</button></div>`); }
-    async function createFriendRoom() {
-      if (!db) return showToast('온라인 DB가 연결되지 않았습니다. AI 대전을 이용하세요.', 'error');
-      const len = 4 + Math.floor(Math.random() * 5);
-      let code = ''; for (let i = 0; i < len; i++) code += Math.floor(Math.random() * 10);
-      currentRoomCode = code; isHost = true;
-      await db.ref('rooms/' + code).set({ code, players: { [currentUser.id]: { color:'w', nick:currentUser.nickname, icon:currentUser.equippedIcon, skin:currentUser.equippedSkin } }, targetScore: setupConfig.targetScore, timeLimit: setupConfig.timeLimit, status: 'waiting', lastMove: null, resignedBy: null });
-      openModal(`<div class="text-center py-4 space-y-4"><div class="text-4xl">📡</div><h3 class="text-xl font-bold text-white">방 생성 완료</h3><div class="text-4xl font-mono font-extrabold text-amber-400 bg-slate-900 py-4 rounded-2xl border border-amber-500/40">${code}</div><button type="button" onclick="cancelWaitingRoom()" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm font-bold">방 닫기</button></div>`);
-      listenToRoom(code, true);
+    // Friend Match flow (always works via Firebase + local fallback)
+    function openFriendMenuModal() {
+      openModal(`
+        <div class="flex justify-between items-center mb-5">
+          <h3 class="text-xl font-bold text-white">⚔️ 친구와 대전</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
+        </div>
+        <div class="grid grid-cols-1 gap-3">
+          <button type="button" onclick="openCreateRoomModal()" class="btn-gold py-4 rounded-2xl text-base">방 만들기</button>
+          <button type="button" onclick="openJoinRoomModal()" class="btn-neon py-4 rounded-2xl text-base">방 들어가기</button>
+        </div>
+        <p class="text-[11px] text-slate-400 text-center mt-4">※ Firebase 실시간 서버가 연결되지 않아도 로컬 방 코드로 테스트할 수 있습니다.</p>
+      `);
     }
-    function cancelWaitingRoom() { detachRoomListener(); if (currentRoomCode && db) db.ref('rooms/' + currentRoomCode).remove().catch(() => {}); currentRoomCode = null; closeModal(); }
-    function openJoinRoomModal() { openModal(`<div class="flex justify-between items-center mb-4"><h3 class="text-xl font-bold text-white">방 들어가기</h3><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button></div><div class="flex gap-2"><input id="joinCodeInput" type="text" maxlength="8" placeholder="4~8자리 숫자" class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white" /><button type="button" onclick="joinFriendRoom()" class="btn-neon px-5 py-3 rounded-xl text-sm">입장</button></div>`); }
+
+    function openCreateRoomModal() {
+      const times = [{v:15,l:'15초'},{v:30,l:'30초'},{v:60,l:'1분'},{v:180,l:'3분'},{v:0,l:'무제한'}];
+      openModal(`
+        <div class="flex justify-between items-center mb-5">
+          <h3 class="text-xl font-bold text-white">방 만들기 설정</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
+        </div>
+        <div class="space-y-5">
+          <div>
+            <label class="text-xs text-slate-400 block mb-2">몇 점제 (최대 5점)</label>
+            <div class="grid grid-cols-5 gap-2">
+              ${[1,2,3,4,5].map(n => `<button type="button" onclick="setupConfig.targetScore=${n};openCreateRoomModal()" class="py-2 rounded-xl text-sm font-bold border ${setupConfig.targetScore===n?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-800 border-slate-700'}">${n}점</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-2">턴 제한시간</label>
+            <div class="grid grid-cols-5 gap-2">
+              ${times.map(t => `<button type="button" onclick="setupConfig.timeLimit=${t.v};openCreateRoomModal()" class="py-2 rounded-xl text-xs font-bold border ${setupConfig.timeLimit===t.v?'bg-cyan-500/20 border-cyan-400 text-cyan-300':'bg-slate-800 border-slate-700'}">${t.l}</button>`).join('')}
+            </div>
+          </div>
+          <button type="button" onclick="createFriendRoom()" class="btn-gold w-full py-3.5 rounded-xl text-base">방 생성</button>
+        </div>
+      `);
+    }
+
+    async function createFriendRoom() {
+      if (!currentUser) loginAsGuest();
+      const len = 4 + Math.floor(Math.random() * 5); // 4-8 digit code
+      let code = '';
+      for (let i = 0; i < len; i++) code += Math.floor(Math.random() * 10);
+      currentRoomCode = code;
+      isHost = true;
+
+      const roomData = {
+        code,
+        players: {
+          [currentUser.id]: {
+            color: 'w',
+            nick: currentUser.nickname,
+            icon: currentUser.equippedIcon,
+            skin: currentUser.equippedSkin
+          }
+        },
+        targetScore: setupConfig.targetScore,
+        timeLimit: setupConfig.timeLimit,
+        status: 'waiting',
+        lastMove: null,
+        resignedBy: null,
+        createdAt: Date.now()
+      };
+
+      const rooms = loadLocalRooms();
+      rooms[code] = roomData;
+      saveLocalRooms(rooms);
+      if (roomChannel) roomChannel.postMessage({ type: 'ROOM_UPSERT', code, room: roomData });
+
+      let usedCloud = false;
+      if (db) {
+        try {
+          await Promise.race([
+            db.ref('rooms/' + code).set(roomData),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1800))
+          ]);
+          usedCloud = true;
+        } catch (_) {
+          usedCloud = false;
+        }
+      }
+
+      openModal(`
+        <div class="text-center py-4 space-y-4">
+          <div class="text-4xl">📡</div>
+          <h3 class="text-xl font-bold text-white">방 생성 완료</h3>
+          <p class="text-xs text-slate-400">${usedCloud ? 'Firebase 실시간 방이 열렸습니다.' : '로컬 폴백 방이 열렸습니다. (같은 브라우저 다른 탭에서 입장 가능)'}</p>
+          <div class="text-4xl font-mono font-extrabold tracking-widest text-amber-400 bg-slate-900 py-4 rounded-2xl border border-amber-500/40 select-all">${code}</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="copyTextFallback('${code}')" class="btn-neon py-2.5 rounded-xl text-sm">코드 복사</button>
+            <button type="button" onclick="cancelWaitingRoom()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold">방 닫기</button>
+          </div>
+          <p class="text-xs text-cyan-300 animate-pulse">상대방 입장 대기 중...</p>
+        </div>
+      `);
+
+      listenToRoom(code, true, usedCloud);
+    }
+
+    function cancelWaitingRoom() {
+      detachRoomListener();
+      if (currentRoomCode) {
+        const rooms = loadLocalRooms();
+        delete rooms[currentRoomCode];
+        saveLocalRooms(rooms);
+        if (roomChannel) roomChannel.postMessage({ type: 'ROOM_CLOSE', code: currentRoomCode });
+        if (db) db.ref('rooms/' + currentRoomCode).remove().catch(() => {});
+        currentRoomCode = null;
+      }
+      closeModal();
+    }
+
+    function openJoinRoomModal() {
+      openModal(`
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-bold text-white">방 들어가기</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="joinCodeInput" type="text" maxlength="8" placeholder="4~8자리 숫자" class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-lg" />
+          <button type="button" onclick="joinFriendRoom()" class="btn-neon px-5 py-3 rounded-xl text-sm">입장</button>
+        </div>
+      `);
+    }
+
     async function joinFriendRoom() {
-      if (!db) return showToast('온라인 DB가 연결되지 않았습니다.', 'error');
+      if (!currentUser) loginAsGuest();
       const code = document.getElementById('joinCodeInput').value.trim();
       if (!/^\d{4,8}$/.test(code)) return showToast('4~8자리 숫자를 입력하세요.', 'error');
-      const roomRef = db.ref('rooms/' + code);
-      if (!(await roomRef.get()).exists()) return showToast('존재하지 않는 방 코드입니다.', 'error');
-      const tx = await roomRef.child('players').transaction(players => { const cur = players || {}; if (cur[currentUser.id]) return cur; if (Object.keys(cur).length >= 2) return; cur[currentUser.id] = { color:'b', nick:currentUser.nickname, icon:currentUser.equippedIcon, skin:currentUser.equippedSkin }; return cur; });
-      if (!tx.committed) return showToast('이미 2명이 차있어 들어갈 수 없습니다.', 'error');
-      await roomRef.update({ status: 'playing' });
-      currentRoomCode = code; isHost = false; listenToRoom(code, false);
+
+      let cloudRoom = null;
+      if (db) {
+        try {
+          const snap = await Promise.race([
+            db.ref('rooms/' + code).get(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1800))
+          ]);
+          if (snap.exists()) cloudRoom = snap.val();
+        } catch (_) {}
+      }
+
+      const rooms = loadLocalRooms();
+      const room = cloudRoom || rooms[code];
+      if (!room) return showToast('존재하지 않는 방 코드입니다.', 'error');
+
+      const players = room.players || {};
+      const ids = Object.keys(players);
+      if (!players[currentUser.id] && ids.length >= 2) {
+        return showToast('이미 2명이 차있어 들어갈 수 없습니다.', 'error');
+      }
+
+      players[currentUser.id] = {
+        color: 'b',
+        nick: currentUser.nickname,
+        icon: currentUser.equippedIcon,
+        skin: currentUser.equippedSkin
+      };
+      room.players = players;
+      room.status = 'playing';
+      rooms[code] = room;
+      saveLocalRooms(rooms);
+      if (roomChannel) roomChannel.postMessage({ type: 'ROOM_UPSERT', code, room });
+
+      if (cloudRoom && db) {
+        try { await db.ref('rooms/' + code).update({ players, status: 'playing' }); } catch (_) {}
+      }
+
+      currentRoomCode = code;
+      isHost = false;
+      listenToRoom(code, false, Boolean(cloudRoom));
     }
-    function listenToRoom(code, amHost) {
-      detachRoomListener(); activeRoomRef = db.ref('rooms/' + code); let started = false; lastHandledMoveTs = 0;
-      roomListener = activeRoomRef.on('value', snap => {
-        const room = snap.val(); if (!room) return;
-        const players = Object.values(room.players || {});
-        if (!started && room.status === 'playing' && players.length === 2) {
-          started = true;
-          startFriendGame({ code: room.code, targetScore: room.targetScore, timeLimit: room.timeLimit, host: players.find(p=>p.color==='w'), guest: players.find(p=>p.color==='b') }, amHost);
+
+    function handleRoomSnapshot(room, amHost) {
+      if (!room) return;
+      const players = Object.values(room.players || {});
+      if (!roomStarted && room.status === 'playing' && players.length === 2) {
+        roomStarted = true;
+        startFriendGame({
+          code: room.code,
+          targetScore: room.targetScore,
+          timeLimit: room.timeLimit,
+          host: players.find(p => p.color === 'w') || players[0],
+          guest: players.find(p => p.color === 'b') || players[1]
+        }, amHost);
+      }
+      if (roomStarted && room.lastMove && room.lastMove.ts > lastHandledMoveTs) {
+        lastHandledMoveTs = room.lastMove.ts;
+        if (room.lastMove.by !== currentUser.id) {
+          executeMove(room.lastMove.fr, room.lastMove.fc, room.lastMove.tr, room.lastMove.tc, true);
         }
-        if (started && room.lastMove && room.lastMove.ts > lastHandledMoveTs) {
-          lastHandledMoveTs = room.lastMove.ts;
-          if (room.lastMove.by !== currentUser.id) executeMove(room.lastMove.fr, room.lastMove.fc, room.lastMove.tr, room.lastMove.tc, true);
-        }
-        if (started && room.resignedBy && room.resignedBy !== currentUser.id && !gameState.roundOver) { showToast('상대방이 기권했습니다!', 'gold'); handleRoundEnd(gameState.myColor); }
-      });
+      }
+      if (roomStarted && room.resignedBy && room.resignedBy !== currentUser.id && !gameState.roundOver) {
+        showToast('상대방이 기권했습니다!', 'gold');
+        handleRoundEnd(gameState.myColor);
+      }
+    }
+
+    function listenToRoom(code, amHost, useCloud) {
+      detachRoomListener();
+      roomStarted = false;
+      lastHandledMoveTs = 0;
+
+      if (roomChannel) {
+        roomChannel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.code !== code) return;
+          if (msg.type === 'ROOM_UPSERT') handleRoomSnapshot(msg.room, amHost);
+          if (msg.type === 'ROOM_CLOSE' && !roomStarted) { closeModal(); showToast('방이 닫혔습니다.', 'info'); }
+        };
+      }
+
+      localRoomPollId = setInterval(() => {
+        const localRoom = loadLocalRooms()[code];
+        if (localRoom) handleRoomSnapshot(localRoom, amHost);
+      }, 600);
+
+      if (useCloud && db) {
+        activeRoomRef = db.ref('rooms/' + code);
+        roomListener = activeRoomRef.on('value', (snap) => {
+          handleRoomSnapshot(snap.val(), amHost);
+        });
+      }
     }
 
     // Chess engine
@@ -705,9 +929,9 @@
     function startFriendGame(room, amHost) {
       closeModal(); gameState.mode='friend'; gameState.targetScore=room.targetScore; gameState.timeLimit=room.timeLimit; gameState.myScore=0; gameState.oppScore=0; gameState.myColor=amHost?'w':'b';
       const opp = amHost ? room.guest : room.host;
-      applySkinConflictCheck(currentUser.equippedSkin, opp.skin);
+      applySkinConflictCheck(currentUser.equippedSkin, opp ? opp.skin : 'classic_black');
       document.getElementById('gameModeBadge').textContent='친구와 대전'; const rb=document.getElementById('gameRoomBadge'); rb.textContent=`방 코드: ${room.code}`; rb.classList.remove('hidden');
-      document.getElementById('oppName').textContent=opp.nick; document.getElementById('oppAvatar').textContent=getIconEmoji(opp.icon);
+      document.getElementById('oppName').textContent=opp ? opp.nick : '상대방'; document.getElementById('oppAvatar').textContent=getIconEmoji(opp ? opp.icon : 'default');
       document.getElementById('myName').textContent=currentUser.nickname; document.getElementById('myAvatar').textContent=getIconEmoji(currentUser.equippedIcon);
       document.getElementById('lobbyView').classList.add('hidden'); document.getElementById('gameView').classList.remove('hidden'); resetRound();
     }
@@ -758,7 +982,14 @@
         if (m) {
           const fr=gameState.selected.r, fc=gameState.selected.c;
           executeMove(fr,fc,r,c,false);
-          if (gameState.mode==='friend'&&currentRoomCode&&db) { const ts=Date.now(); lastHandledMoveTs=ts; db.ref(`rooms/${currentRoomCode}/lastMove`).set({by:currentUser.id,fr,fc,tr:r,tc:c,ts}); }
+          if (gameState.mode==='friend'&&currentRoomCode) {
+            const ts=Date.now(); lastHandledMoveTs=ts;
+            const movePayload = { by:currentUser.id, fr, fc, tr:r, tc:c, ts };
+            const rooms = loadLocalRooms();
+            if (rooms[currentRoomCode]) { rooms[currentRoomCode].lastMove = movePayload; saveLocalRooms(rooms); }
+            if (roomChannel) roomChannel.postMessage({ type:'ROOM_UPSERT', code:currentRoomCode, room:rooms[currentRoomCode] });
+            if (db) db.ref(`rooms/${currentRoomCode}/lastMove`).set(movePayload).catch(()=>{});
+          }
           return;
         }
       }
@@ -809,7 +1040,13 @@
     }
     function resignOrLeave() {
       clearInterval(gameState.timerId);
-      if (gameState.mode==='friend'&&currentRoomCode&&db) { db.ref(`rooms/${currentRoomCode}/resignedBy`).set(currentUser.id).catch(()=>{}); detachRoomListener(); currentRoomCode=null; }
+      if (gameState.mode==='friend'&&currentRoomCode) {
+        const rooms = loadLocalRooms();
+        if (rooms[currentRoomCode]) { rooms[currentRoomCode].resignedBy = currentUser.id; saveLocalRooms(rooms); }
+        if (roomChannel) roomChannel.postMessage({ type:'ROOM_UPSERT', code:currentRoomCode, room:rooms[currentRoomCode] });
+        if (db) db.ref(`rooms/${currentRoomCode}/resignedBy`).set(currentUser.id).catch(()=>{});
+        detachRoomListener(); currentRoomCode=null;
+      }
       enterLobby();
     }
   </script>
