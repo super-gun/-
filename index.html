@@ -1,1595 +1,1098 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ROYALE CHESS — 다크 럭셔리 온라인 체스</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <!-- Firebase Compat SDK v10.14.1 -->
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-    <style>
-        :root {
-            --bg-obsidian: #07080f;
-            --gold: #f5c542;
-            --cyan: #00f2fe;
-            --purple: #8b5cf6;
-        }
-        * { box-sizing: border-box; }
-        body {
-            font-family: 'Inter', 'Noto Sans KR', sans-serif;
-            background: radial-gradient(circle at 18% 15%, #1b1236 0%, #07080f 52%, #0a1b2e 100%);
-            color: #f8fafc;
-            min-height: 100vh;
-            margin: 0;
-            overflow-x: hidden;
-        }
-        .font-luxury {
-            font-family: 'Cinzel', 'Noto Sans KR', serif;
-        }
-        /* Animated Floating Chess Particles */
-        .bg-particles {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            overflow: hidden;
-        }
-        .particle {
-            position: absolute;
-            color: rgba(245, 197, 66, 0.09);
-            text-shadow: 0 0 18px rgba(0, 242, 254, 0.18);
-            user-select: none;
-            animation: floatUp linear infinite;
-        }
-        @keyframes floatUp {
-            0% { transform: translateY(112vh) rotate(0deg) scale(0.9); opacity: 0; }
-            15% { opacity: 1; }
-            85% { opacity: 1; }
-            100% { transform: translateY(-20vh) rotate(360deg) scale(1.1); opacity: 0; }
-        }
-        /* Glassmorphism Panels */
-        .glass-panel {
-            background: rgba(16, 20, 34, 0.78);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 255, 255, 0.11);
-            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-        }
-        .lobby-card {
-            background: linear-gradient(155deg, rgba(28, 34, 58, 0.9), rgba(11, 14, 24, 0.96));
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
-            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .lobby-card:hover {
-            transform: translateY(-8px) scale(1.02);
-            border-color: rgba(245, 197, 66, 0.65);
-            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.75), 0 0 28px rgba(245, 197, 66, 0.22);
-        }
-        .btn-gold {
-            background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
-            color: #090b12;
-            font-weight: 800;
-            transition: all 0.2s ease;
-            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.3);
-        }
-        .btn-gold:hover {
-            filter: brightness(1.08);
-            transform: translateY(-1px);
-            box-shadow: 0 10px 30px rgba(245, 197, 11, 0.5);
-        }
-        .btn-cyan {
-            background: linear-gradient(135deg, #38bdf8 0%, #00f2fe 100%);
-            color: #05101a;
-            font-weight: 800;
-            transition: all 0.2s ease;
-            box-shadow: 0 8px 24px rgba(0, 242, 254, 0.28);
-        }
-        .btn-cyan:hover {
-            filter: brightness(1.08);
-            transform: translateY(-1px);
-            box-shadow: 0 10px 30px rgba(0, 242, 254, 0.48);
-        }
-        /* Chessboard */
-        .chess-board {
-            display: grid;
-            grid-template-columns: repeat(8, 1fr);
-            grid-template-rows: repeat(8, 1fr);
-            aspect-ratio: 1 / 1;
-            width: 100%;
-            max-width: 560px;
-            border: 4px solid rgba(255, 255, 255, 0.14);
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 36px rgba(139, 92, 246, 0.22);
-        }
-        .sq {
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            user-select: none;
-            transition: background-color 0.14s ease;
-        }
-        .sq-light { background-color: #d8d4e8; }
-        .sq-dark { background-color: #483f62; }
-        .sq-classic-light { background-color: #f1f5f9; }
-        .sq-classic-dark { background-color: #1e293b; }
-        .sq-selected { background-color: rgba(245, 197, 66, 0.78) !important; }
-        .sq-last { background-color: rgba(0, 242, 254, 0.34) !important; }
-        .sq-check { background: radial-gradient(circle, rgba(239, 68, 68, 0.96) 0%, rgba(153, 27, 27, 0.72) 78%) !important; }
-        .sq-hint::after {
-            content: '';
-            position: absolute;
-            width: 28%;
-            height: 28%;
-            border-radius: 50%;
-            background: rgba(16, 185, 129, 0.82);
-            box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
-            pointer-events: none;
-        }
-        .sq-capture::after {
-            content: '';
-            position: absolute;
-            inset: 6%;
-            border-radius: 50%;
-            border: 4px solid rgba(244, 63, 94, 0.9);
-            box-shadow: 0 0 10px rgba(244, 63, 94, 0.6);
-            pointer-events: none;
-        }
-        .chess-piece {
-            font-size: clamp(1.9rem, 5vw, 3.25rem);
-            line-height: 1;
-            transition: transform 0.14s ease;
-            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
-            z-index: 2;
-        }
-        .sq:hover .chess-piece { transform: scale(1.08); }
-        .skin-text {
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            display: inline-block;
-        }
-        .modal-backdrop {
-            background: rgba(4, 6, 14, 0.8);
-            backdrop-filter: blur(10px);
-        }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
-        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROYALE CHESS — Dark Luxury Online</title>
+  <style>
+    :root {
+      --bg-0: #05070e;
+      --bg-1: #0b1021;
+      --card: rgba(16, 23, 44, 0.78);
+      --card-hi: rgba(27, 38, 72, 0.88);
+      --border: rgba(255, 255, 255, 0.14);
+      --gold: #fbbf24;
+      --gold-2: #f59e0b;
+      --cyan: #22d3ee;
+      --mint: #34d399;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+      --text: #f3f6ff;
+      --muted: #98a6c9;
+      --glow-gold: 0 0 28px rgba(251, 191, 36, 0.28);
+      --glow-cyan: 0 0 28px rgba(34, 211, 238, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Pretendard", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse 80% 55% at 15% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(ellipse 75% 50% at 88% 12%, rgba(251, 191, 36, 0.14), transparent 58%),
+        radial-gradient(ellipse 70% 60% at 50% 100%, rgba(139, 92, 246, 0.16), transparent 65%),
+        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+      overflow-x: hidden;
+    }
+
+    /* Ambient Chess Particles */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .ambient-piece {
+      position: absolute;
+      font-size: clamp(28px, 4vw, 56px);
+      opacity: 0.06;
+      color: var(--gold);
+      filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.35));
+      animation: floatPiece 18s ease-in-out infinite;
+    }
+    @keyframes floatPiece {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-22px) rotate(6deg); }
+    }
+
+    .hidden { display: none !important; }
+    button, input, select { font: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-hi);
+      border-radius: 14px;
+      padding: 11px 16px;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    button:active { transform: translateY(0); }
+
+    input, select {
+      width: 100%;
+      background: rgba(7, 11, 22, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16); }
+
+    .container { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 24px 18px 72px; }
+    .muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; }
+
+    /* Auth Screen */
+    .auth-wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: min(460px, 100%);
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 28px;
+      padding: 36px 30px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), var(--glow-gold);
+      text-align: center;
+    }
+    .crown-logo {
+      font-size: 46px;
+      line-height: 1;
+      background: linear-gradient(135deg, #fde68a, var(--gold), #fb7185);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.45));
+      margin-bottom: 10px;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      background: linear-gradient(90deg, #ffffff, #fde68a 45%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.1);
+      color: #a5f3fc;
+    }
+    .auth-stack { display: grid; gap: 12px; margin-top: 26px; }
+    .btn-gold {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #0b0e17;
+      font-weight: 800;
+      border: none;
+      padding: 15px 18px;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.32);
+    }
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-weight: 700;
+      padding: 15px 18px;
+    }
+    .btn-cyan {
+      background: linear-gradient(135deg, #22d3ee, #34d399);
+      color: #051218;
+      font-weight: 800;
+      border: none;
+      padding: 15px 18px;
+      box-shadow: 0 10px 28px rgba(34, 211, 238, 0.28);
+    }
+    .auth-form { margin-top: 22px; text-align: left; }
+    .err-msg { color: var(--rose); font-size: 13px; min-height: 20px; margin-top: 12px; }
+
+    /* Top 6 HUD */
+    .hud-6 {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 920px) { .hud-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .hud-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .hud-tile {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 15px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .hud-tile:hover { border-color: rgba(251, 191, 36, 0.55); }
+    .hud-k { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); }
+    .hud-v { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Lobby 3 Hero Cards */
+    .hero-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 860px) { .hero-3 { grid-template-columns: 1fr; } }
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 240px;
+      border-radius: 26px;
+      padding: 30px 26px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(155deg, rgba(30, 42, 82, 0.86), rgba(10, 15, 30, 0.94));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: -40% -20% auto auto;
+      width: 190px;
+      height: 190px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+    .hero-card.gold-accent::before { background: radial-gradient(circle, rgba(251, 191, 36, 0.24), transparent 70%); }
+    .hero-card.violet-accent::before { background: radial-gradient(circle, rgba(167, 139, 250, 0.24), transparent 70%); }
+    .hero-icon { font-size: 34px; margin-bottom: 12px; display: inline-block; }
+    .hero-card h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; }
+    .hero-cta { color: var(--cyan); font-weight: 700; font-size: 14px; }
+
+    /* Panels */
+    .panel {
+      margin-top: 20px;
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    }
+    .panel h3 { margin: 0 0 16px; font-size: 20px; }
+    .toggle-on { border-color: var(--cyan) !important; background: rgba(34, 211, 238, 0.16) !important; color: #a5f3fc; font-weight: 700; }
+
+    /* Skins & Icons */
+    .piece-preview { font-size: 30px; line-height: 1; display: inline-block; filter: drop-shadow(0 0 10px rgba(255,255,255,0.2)); }
+    .skin-classic-w { color: #f8fafc; -webkit-text-stroke: 1px #0f172a; }
+    .skin-classic-b { color: #0f172a; -webkit-text-stroke: 1px #cbd5e1; }
+    .skin-crimson { background: linear-gradient(135deg, #ff758c, #e11d48); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .skin-ocean { background: linear-gradient(135deg, #38bdf8, #3b82f6, #6366f1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .skin-aurora { background: linear-gradient(135deg, #34d399, #22d3ee, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .skin-sunset { background: linear-gradient(135deg, #fde047, #fb923c, #f43f5e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .skin-royal { background: linear-gradient(135deg, #fef08a, #f59e0b, #eab308); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    /* Chessboard */
+    .game-grid { display: grid; grid-template-columns: minmax(290px, 560px) 1fr; gap: 22px; align-items: start; }
+    @media (max-width: 920px) { .game-grid { grid-template-columns: 1fr; } }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(251, 191, 36, 0.35);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), var(--glow-gold);
+    }
+    .sq {
+      display: grid;
+      place-items: center;
+      font-size: clamp(26px, 4.8vw, 48px);
+      position: relative;
+      user-select: none;
+      cursor: pointer;
+    }
+    .sq.neon-light { background: #263256; }
+    .sq.neon-dark { background: #10162b; }
+    .sq.fallback-light { background: #e2e8f0; }
+    .sq.fallback-dark { background: #334155; }
+    .sq.sel { outline: 3px solid var(--gold); outline-offset: -3px; z-index: 2; }
+    .sq.move::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.72);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
+    }
+    .log-list { max-height: 240px; overflow: auto; display: grid; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: rgba(11, 16, 33, 0.95);
+      border: 1px solid var(--cyan);
+      box-shadow: var(--glow-cyan);
+      font-size: 14px;
+      font-weight: 600;
+    }
+  </style>
 </head>
-<body class="flex flex-col">
+<body>
+  <div class="ambient-bg" id="ambientBg"></div>
 
-    <!-- Floating Animated Chess Particles -->
-    <div id="bgParticles" class="bg-particles"></div>
+  <!-- AUTH -->
+  <section id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="crown-logo">♛</div>
+      <h1 class="brand-title">ROYALE CHESS</h1>
+      <div class="muted">다크 럭셔리 온라인 전략 체스</div>
+      <div class="status-pill" id="dbBadge">● DB 연결 확인 중...</div>
 
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+      <div id="authMenu" class="auth-stack">
+        <button class="btn-gold" type="button" onclick="showAuthForm('login')">로그인</button>
+        <button class="btn-glass" type="button" onclick="showAuthForm('signup')">회원가입 (500 코인 지급)</button>
+        <button class="btn-cyan" type="button" onclick="doGuest()">게스트로 바로 시작</button>
+      </div>
 
-    <!-- ==================== 1. INITIAL AUTH SCREEN ==================== -->
-    <div id="authView" class="relative z-10 min-h-screen flex items-center justify-center p-4">
-        <div class="glass-panel rounded-3xl p-8 md:p-10 w-full max-w-md text-center">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold mb-4 border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                <span id="dbStatusBadge">온라인 연결 확인 중...</span>
-            </div>
-            <div class="text-6xl mb-3 drop-shadow-[0_0_22px_rgba(245,197,66,0.75)]">♛</div>
-            <h1 class="font-luxury text-3xl md:text-4xl font-black bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent tracking-wider mb-2">
-                ROYALE CHESS
-            </h1>
-            <p class="text-slate-400 text-sm mb-8">다크 럭셔리 온라인 전략 체스</p>
-
-            <!-- Main Auth Buttons -->
-            <div id="authMenuButtons" class="flex flex-col gap-3">
-                <button type="button" onclick="openAuthForm('login')" class="btn-gold w-full py-3.5 rounded-2xl text-base">
-                    로그인
-                </button>
-                <button type="button" onclick="openAuthForm('register')" class="w-full py-3.5 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-slate-600/60 font-bold text-slate-100 transition">
-                    회원가입 (500 코인 지급)
-                </button>
-                <button type="button" onclick="loginAsGuest()" class="btn-cyan w-full py-3.5 rounded-2xl text-base mt-1">
-                    게스트로 바로 시작
-                </button>
-            </div>
-
-            <!-- Login Form -->
-            <form id="loginForm" class="hidden text-left space-y-4 mt-4" onsubmit="handleLogin(event)">
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">아이디</label>
-                    <input type="text" id="loginId" required placeholder="아이디 입력" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-amber-400 outline-none text-white">
-                </div>
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">비밀번호</label>
-                    <input type="password" id="loginPw" required placeholder="비밀번호 입력" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-amber-400 outline-none text-white">
-                </div>
-                <button type="submit" class="btn-gold w-full py-3 rounded-xl">로그인하기</button>
-                <button type="button" onclick="resetAuthView()" class="w-full py-2 text-sm text-slate-400 hover:text-white">← 뒤로가기</button>
-            </form>
-
-            <!-- Register Form -->
-            <form id="registerForm" class="hidden text-left space-y-4 mt-4" onsubmit="handleRegister(event)">
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">아이디</label>
-                    <input type="text" id="regId" required placeholder="사용할 아이디" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-amber-400 outline-none text-white">
-                </div>
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">닉네임</label>
-                    <input type="text" id="regNick" required placeholder="게임 내 닉네임" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-amber-400 outline-none text-white">
-                </div>
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">비밀번호</label>
-                    <input type="password" id="regPw" required placeholder="비밀번호" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-amber-400 outline-none text-white">
-                </div>
-                <button type="submit" class="btn-gold w-full py-3 rounded-xl">회원가입 완료</button>
-                <button type="button" onclick="resetAuthView()" class="w-full py-2 text-sm text-slate-400 hover:text-white">← 뒤로가기</button>
-            </form>
+      <div id="loginForm" class="auth-form hidden">
+        <div class="field"><label>아이디</label><input id="loginId" autocomplete="username" placeholder="아이디 입력" /></div>
+        <div class="field"><label>비밀번호</label><input id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호 입력" /></div>
+        <div class="row">
+          <button class="btn-gold" style="flex:1" type="button" onclick="doLogin()">로그인 완료</button>
+          <button class="btn-glass" type="button" onclick="showAuthForm('menu')">뒤로</button>
         </div>
+      </div>
+
+      <div id="signupForm" class="auth-form hidden">
+        <div class="field"><label>아이디</label><input id="signupId" placeholder="영문/숫자 아이디" /></div>
+        <div class="field"><label>닉네임</label><input id="signupNick" placeholder="표시될 닉네임" /></div>
+        <div class="field"><label>비밀번호</label><input id="signupPw" type="password" placeholder="비밀번호" /></div>
+        <div class="row">
+          <button class="btn-cyan" style="flex:1" type="button" onclick="doSignup()">가입하고 500C 받기</button>
+          <button class="btn-glass" type="button" onclick="showAuthForm('menu')">뒤로</button>
+        </div>
+      </div>
+
+      <div id="authErr" class="err-msg"></div>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobbyScreen" class="container hidden">
+    <div class="hud-6">
+      <button class="hud-tile" type="button" onclick="openPanel('store')">
+        <span class="hud-k">보유 코인</span>
+        <span class="hud-v" id="hudCoins">0 C</span>
+      </button>
+      <button class="hud-tile" type="button" onclick="openPanel('profile')">
+        <span class="hud-k">프로필</span>
+        <span class="hud-v" id="hudProfile">♔ -</span>
+      </button>
+      <button class="hud-tile" type="button" onclick="toast('아직은 이벤트가 없어요.')">
+        <span class="hud-k">이벤트</span>
+        <span class="hud-v">확인</span>
+      </button>
+      <button class="hud-tile" type="button">
+        <span class="hud-k">레벨 / EXP</span>
+        <span class="hud-v" id="hudLevel">Lv.1 (0)</span>
+      </button>
+      <button class="hud-tile" type="button" onclick="openPanel('code')">
+        <span class="hud-k">코드</span>
+        <span class="hud-v">입력</span>
+      </button>
+      <button class="hud-tile" type="button" onclick="doLogout()">
+        <span class="hud-k">로그아웃</span>
+        <span class="hud-v">나가기</span>
+      </button>
     </div>
 
-    <!-- ==================== 2. MAIN LOBBY SCREEN ==================== -->
-    <div id="lobbyView" class="hidden relative z-10 min-h-screen flex flex-col p-4 md:p-6 max-w-6xl mx-auto w-full">
-        <!-- Top 6 Mini Glass Cards -->
-        <header class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8 md:mb-12">
-            <div class="glass-panel rounded-2xl p-3 flex items-center gap-3 border-amber-400/30">
-                <div class="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-xl">🪙</div>
-                <div class="min-w-0">
-                    <div class="text-[11px] text-slate-400">보유 코인</div>
-                    <div id="lobbyCoins" class="font-bold text-amber-400 truncate">500</div>
-                </div>
-            </div>
-            <button type="button" onclick="openProfileModal()" class="glass-panel rounded-2xl p-3 flex items-center gap-3 hover:border-cyan-400/60 transition text-left">
-                <div id="lobbyAvatar" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-600 flex items-center justify-center text-xl">♟️</div>
-                <div class="min-w-0">
-                    <div class="text-[11px] text-slate-400">프로필</div>
-                    <div id="lobbyNick" class="font-bold text-white truncate text-sm">플레이어</div>
-                </div>
-            </button>
-            <button type="button" onclick="showEventModal()" class="glass-panel rounded-2xl p-3 flex items-center gap-3 hover:border-purple-400/60 transition text-left">
-                <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center text-xl">🎁</div>
-                <div>
-                    <div class="text-[11px] text-slate-400">이벤트</div>
-                    <div class="font-bold text-purple-300 text-sm">확인하기</div>
-                </div>
-            </button>
-            <div class="glass-panel rounded-2xl p-3 flex flex-col justify-center">
-                <div class="flex justify-between items-center text-xs mb-1">
-                    <span class="text-slate-400">레벨</span>
-                    <span id="lobbyLevel" class="font-bold text-cyan-300">Lv.1</span>
-                </div>
-                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700/60">
-                    <div id="lobbyExpBar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-300" style="width: 0%"></div>
-                </div>
-                <div id="lobbyExpText" class="text-[10px] text-slate-400 text-right mt-0.5">0 / 100 EXP</div>
-            </div>
-            <button type="button" onclick="openCodeModal()" class="glass-panel rounded-2xl p-3 flex items-center gap-3 hover:border-emerald-400/60 transition text-left">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-xl">⌨️</div>
-                <div>
-                    <div class="text-[11px] text-slate-400">코드</div>
-                    <div class="font-bold text-emerald-300 text-sm">코드 입력</div>
-                </div>
-            </button>
-            <button type="button" onclick="handleLogout()" class="glass-panel rounded-2xl p-3 flex items-center justify-center gap-2 hover:bg-rose-500/20 hover:border-rose-400/60 transition text-rose-300 font-bold text-sm">
-                <span>🚪</span> 로그아웃
-            </button>
-        </header>
-
-        <div class="text-center mb-8 md:mb-12">
-            <h2 class="font-luxury text-3xl md:text-5xl font-black bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent tracking-wider">
-                ROYALE CHESS
-            </h2>
-            <p class="text-slate-400 mt-2 text-sm md:text-base">원하는 모드를 선택해 대국을 시작하세요</p>
+    <div class="hero-3">
+      <button class="hero-card gold-accent" type="button" onclick="openPanel('ai')">
+        <div>
+          <span class="hero-icon">♟</span>
+          <h2>AI와 대전</h2>
+          <p class="muted">난이도(쉬움/보통/어려움)·점수제(최대 5점)·제한시간 설정</p>
         </div>
-
-        <!-- Center 3 Large Glowing Feature Cards -->
-        <main class="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 items-stretch max-h-[430px]">
-            <button type="button" onclick="openAiSetupModal()" class="lobby-card rounded-3xl p-8 flex flex-col items-center justify-center text-center group">
-                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-400/20 to-orange-500/20 border border-amber-400/40 flex items-center justify-center text-5xl mb-5 group-hover:scale-110 transition">
-                    🤖
-                </div>
-                <h3 class="text-2xl font-bold text-white mb-2">AI와 대전</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">
-                    쉬움 / 보통 / 어려움 난이도와<br>점수제·제한시간을 설정해 도전하세요.
-                </p>
-                <span class="mt-6 px-5 py-2 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-400/30">
-                    대전 설정하기 →
-                </span>
-            </button>
-
-            <button type="button" onclick="openFriendMenuModal()" class="lobby-card rounded-3xl p-8 flex flex-col items-center justify-center text-center group">
-                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-400/20 to-blue-500/20 border border-cyan-400/40 flex items-center justify-center text-5xl mb-5 group-hover:scale-110 transition">
-                    ⚔️
-                </div>
-                <h3 class="text-2xl font-bold text-white mb-2">친구와 대전</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">
-                    4~8자리 방 코드로 온라인에서<br>친구와 1:1 실시간 대결을 즐기세요.
-                </p>
-                <span class="mt-6 px-5 py-2 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-400/30">
-                    방 만들기 / 입장 →
-                </span>
-            </button>
-
-            <button type="button" onclick="openStoreModal('skins')" class="lobby-card rounded-3xl p-8 flex flex-col items-center justify-center text-center group">
-                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-400/20 to-pink-500/20 border border-purple-400/40 flex items-center justify-center text-5xl mb-5 group-hover:scale-110 transition">
-                    💎
-                </div>
-                <h3 class="text-2xl font-bold text-white mb-2">스토어</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">
-                    화려한 그라데이션 말 스킨과<br>고급 프로필 아이콘을 구매하세요.
-                </p>
-                <span class="mt-6 px-5 py-2 rounded-full bg-purple-500/20 text-purple-300 text-xs font-bold border border-purple-400/30">
-                    상점 둘러보기 →
-                </span>
-            </button>
-        </main>
+        <span class="hero-cta">설정하기 →</span>
+      </button>
+      <button class="hero-card" type="button" onclick="openPanel('friend')">
+        <div>
+          <span class="hero-icon">⚡</span>
+          <h2>친구와 대전</h2>
+          <p class="muted">4~8자리 방 코드 생성 및 실시간 2인 온라인 입장</p>
+        </div>
+        <span class="hero-cta">방 만들기 / 입장 →</span>
+      </button>
+      <button class="hero-card violet-accent" type="button" onclick="openPanel('store')">
+        <div>
+          <span class="hero-icon">✦</span>
+          <h2>스토어</h2>
+          <p class="muted">단색·그라데이션 말 스킨 및 프로필 아이콘</p>
+        </div>
+        <span class="hero-cta">상점 열기 →</span>
+      </button>
     </div>
 
-    <!-- ==================== 3. CHESS GAME VIEW ==================== -->
-    <div id="gameView" class="hidden relative z-10 min-h-screen flex flex-col p-3 md:p-6 max-w-6xl mx-auto w-full">
-        <div class="glass-panel rounded-2xl p-3 md:p-4 flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div class="flex flex-wrap items-center gap-2">
-                <span id="gameModeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">AI 대전</span>
-                <span id="gameRoomBadge" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">방 코드: -</span>
-                <span id="skinConflictBadge" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">동일 스킨 감지: 기본 흑/백 적용</span>
-            </div>
-            <div class="flex items-center gap-4">
-                <div class="text-sm font-bold">
-                    <span class="text-slate-400">스코어:</span>
-                    <span id="scoreDisplay" class="text-amber-400 ml-1">0 : 0</span>
-                    <span id="targetScoreDisplay" class="text-xs text-slate-400 ml-1">(3점제)</span>
-                </div>
-                <button type="button" onclick="resignOrLeave()" class="px-4 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-400/40 text-xs font-bold transition">
-                    기권 / 나가기
-                </button>
-            </div>
+    <!-- AI PANEL -->
+    <div id="panelAi" class="panel hidden">
+      <h3>AI와 대전 설정</h3>
+      <div class="grid-2">
+        <div class="field"><label>난이도</label>
+          <select id="aiDiff">
+            <option value="easy">쉬움</option>
+            <option value="normal" selected>보통</option>
+            <option value="hard">어려움</option>
+          </select>
         </div>
-
-        <div class="flex flex-col lg:flex-row gap-5 items-center lg:items-start justify-center flex-1">
-            <div class="w-full max-w-[560px] flex flex-col gap-2">
-                <div class="glass-panel rounded-xl px-4 py-2.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <div id="oppAvatar" class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-lg border border-slate-600">🤖</div>
-                        <div>
-                            <div id="oppName" class="font-bold text-sm text-white">AI</div>
-                            <div id="oppTurnIndicator" class="text-[11px] text-slate-400">대기 중</div>
-                        </div>
-                    </div>
-                    <div id="oppTimer" class="font-mono text-lg font-bold px-3 py-1 rounded-lg bg-slate-950/90 text-slate-200 border border-slate-700">∞</div>
-                </div>
-
-                <div id="chessBoard" class="chess-board"></div>
-
-                <div class="glass-panel rounded-xl px-4 py-2.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <div id="myAvatar" class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-lg border border-amber-400/50">♟️</div>
-                        <div>
-                            <div id="myName" class="font-bold text-sm text-amber-300">나</div>
-                            <div id="myTurnIndicator" class="text-[11px] text-emerald-400">내 차례</div>
-                        </div>
-                    </div>
-                    <div id="myTimer" class="font-mono text-lg font-bold px-3 py-1 rounded-lg bg-slate-950/90 text-amber-300 border border-amber-500/40">∞</div>
-                </div>
-            </div>
-
-            <div class="glass-panel rounded-2xl p-4 w-full lg:w-72 flex flex-col gap-4">
-                <div>
-                    <div class="text-xs text-slate-400 mb-1">현재 상태</div>
-                    <div id="gameStatusText" class="text-base font-bold text-cyan-300">백(W)의 차례입니다.</div>
-                </div>
-                <div class="border-t border-slate-700/70 pt-3">
-                    <div class="text-xs text-slate-400 mb-2">내가 잡은 기물</div>
-                    <div id="capturedByMe" class="min-h-[36px] flex flex-wrap gap-1 text-2xl bg-slate-950/60 p-2 rounded-xl border border-slate-800"></div>
-                </div>
-                <div class="border-t border-slate-700/70 pt-3">
-                    <div class="text-xs text-slate-400 mb-2">상대가 잡은 기물</div>
-                    <div id="capturedByOpp" class="min-h-[36px] flex flex-wrap gap-1 text-2xl bg-slate-950/60 p-2 rounded-xl border border-slate-800"></div>
-                </div>
-                <div class="border-t border-slate-700/70 pt-3">
-                    <div class="text-xs text-slate-400 mb-2">최근 기보</div>
-                    <div id="moveHistory" class="max-h-40 overflow-y-auto text-xs font-mono space-y-1 bg-slate-950/60 p-2 rounded-xl border border-slate-800 text-slate-300"></div>
-                </div>
-            </div>
+        <div class="field"><label>승리 점수제 (최대 5점)</label>
+          <select id="aiTarget"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
         </div>
+        <div class="field"><label>한 턴 제한시간</label>
+          <div class="row">
+            <input id="aiTimeVal" type="number" min="5" value="30" style="width:110px" />
+            <select id="aiTimeUnit" style="width:110px"><option value="sec">초</option><option value="min">분</option></select>
+            <button type="button" id="aiUnlimitedBtn" onclick="toggleUnlimited('ai')">제한없음</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn-gold" type="button" onclick="startAiGame()">대전 시작</button>
+        <button class="btn-glass" type="button" onclick="closePanels()">닫기</button>
+      </div>
     </div>
 
-    <!-- Modal Overlay -->
-    <div id="modalOverlay" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
-        <div id="modalContent" class="glass-panel rounded-3xl p-6 md:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto border border-slate-600/50 shadow-2xl"></div>
+    <!-- FRIEND PANEL -->
+    <div id="panelFriend" class="panel hidden">
+      <h3>친구와 대전 (Firebase 실시간 2인)</h3>
+      <div class="grid-2">
+        <div class="panel" style="margin:0; background:rgba(9,13,26,0.72)">
+          <h4 style="margin:0 0 12px">방 만들기</h4>
+          <div class="field"><label>승리 점수제 (최대 5점)</label>
+            <select id="roomTarget"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+          </div>
+          <div class="field"><label>한 턴 제한시간</label>
+            <div class="row">
+              <input id="roomTimeVal" type="number" min="5" value="60" style="width:105px" />
+              <select id="roomTimeUnit" style="width:105px"><option value="sec">초</option><option value="min">분</option></select>
+              <button type="button" id="roomUnlimitedBtn" onclick="toggleUnlimited('room')">제한없음</button>
+            </div>
+          </div>
+          <button class="btn-cyan" type="button" onclick="createRoom()">방 코드 생성 (4~8자리)</button>
+          <div id="roomCreatedMsg" class="muted" style="margin-top:12px"></div>
+        </div>
+
+        <div class="panel" style="margin:0; background:rgba(9,13,26,0.72)">
+          <h4 style="margin:0 0 12px">방 들어가기</h4>
+          <div class="field"><label>친구 방 코드 (4~8자리 숫자)</label>
+            <input id="joinCodeInput" maxlength="8" placeholder="예: 582914" />
+          </div>
+          <button class="btn-gold" type="button" onclick="joinRoom()">입장하기</button>
+        </div>
+      </div>
+      <button class="btn-glass" style="margin-top:14px" type="button" onclick="closePanels()">닫기</button>
     </div>
 
-    <script>
-        /* ==================== FIREBASE INIT (WITH SAFE FALLBACK) ==================== */
-        const firebaseConfig = {
-            apiKey: "AIzaSyCXO6PCnYPQwteF0VSfqGCCQJQQRTma17I",
-            authDomain: "royale-chess-9642f.firebaseapp.com",
-            databaseURL: "https://royale-chess-9642f-default-rtdb.firebaseio.com",
-            projectId: "royale-chess-9642f",
-            storageBucket: "royale-chess-9642f.firebasestorage.app",
-            messagingSenderId: "101305541862",
-            appId: "1:101305541862:web:cfec7c793583395c328727",
-            measurementId: "G-D6EL1WEGR0"
-        };
+    <!-- PROFILE PANEL -->
+    <div id="panelProfile" class="panel hidden">
+      <h3>프로필 관리</h3>
+      <div class="grid-2">
+        <div class="field"><label>닉네임</label><input id="profileNick" /></div>
+        <div class="field"><label>새 비밀번호 (회원 전용)</label><input id="profilePw" type="password" /></div>
+      </div>
+      <div class="field"><label>보유 프로필 아이콘</label><div id="profileIcons" class="row"></div></div>
+      <div class="row">
+        <button class="btn-gold" type="button" onclick="saveProfile()">저장</button>
+        <button class="btn-glass" type="button" onclick="closePanels()">닫기</button>
+      </div>
+    </div>
 
-        let db = null;
+    <!-- CODE PANEL -->
+    <div id="panelCode" class="panel hidden">
+      <h3>코드 입력</h3>
+      <div class="row">
+        <input id="codeInput" placeholder="코드 입력" style="max-width:280px" />
+        <button class="btn-gold" type="button" onclick="redeemCode()">확인</button>
+        <button class="btn-glass" type="button" onclick="closePanels()">닫기</button>
+      </div>
+    </div>
+
+    <!-- STORE PANEL -->
+    <div id="panelStore" class="panel hidden">
+      <h3>스토어</h3>
+      <h4 style="margin:0 0 10px">말 스킨 (단색 / 그라데이션)</h4>
+      <div id="storeSkins" class="grid-2"></div>
+      <h4 style="margin:20px 0 10px">프로필 아이콘</h4>
+      <div id="storeIcons" class="grid-2"></div>
+      <button class="btn-glass" style="margin-top:16px" type="button" onclick="closePanels()">닫기</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameScreen" class="container hidden">
+    <div class="row" style="justify-content:space-between; margin-bottom:14px">
+      <div class="panel" style="margin:0; padding:12px 18px">
+        <strong id="gameTitle">대전</strong> · <span id="gameScore">0 : 0</span> · <span id="gameTimer">제한없음</span>
+      </div>
+      <div class="row">
+        <button class="btn-glass" type="button" onclick="resignMatch()">기권</button>
+        <button class="btn-glass" type="button" onclick="leaveGame()">로비로</button>
+      </div>
+    </div>
+    <div class="game-grid">
+      <div id="board" class="board"></div>
+      <div class="panel" style="margin:0">
+        <h3 id="turnText" style="margin:0 0 6px">백(W) 차례</h3>
+        <div id="statusText" class="muted">말을 선택하세요.</div>
+        <div id="roomMeta" class="muted" style="margin-top:8px"></div>
+        <div id="moveLog" class="log-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCXO6PCnYPQwteF0VSfqGCCQJQQRTma17I",
+      authDomain: "royale-chess-9642f.firebaseapp.com",
+      databaseURL: "https://royale-chess-9642f-default-rtdb.firebaseio.com",
+      projectId: "royale-chess-9642f",
+      storageBucket: "royale-chess-9642f.firebasestorage.app",
+      messagingSenderId: "101305541862",
+      appId: "1:101305541862:web:cfec7c793583395c328727",
+      measurementId: "G-D6EL1WEGR0"
+    };
+
+    let db = null;
+    (() => {
+      const badge = document.getElementById("dbBadge");
+      try {
+        if (window.firebase) {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          db = firebase.database();
+          badge.textContent = "● 온라인 DB 연결됨 (royale-chess-9642f)";
+        } else {
+          badge.textContent = "● 로컬 모드";
+        }
+      } catch (e) {
+        console.warn("Firebase init fallback:", e);
+        badge.textContent = "● 로컬 폴백 모드";
+      }
+    })();
+
+    // Ambient floating chess pieces
+    (() => {
+      const bg = document.getElementById("ambientBg");
+      const glyphs = ["♔", "♕", "♖", "♗", "♘", "♚", "♛"];
+      glyphs.forEach((g, i) => {
+        const el = document.createElement("div");
+        el.className = "ambient-piece";
+        el.textContent = g;
+        el.style.left = `${8 + i * 13}%`;
+        el.style.top = `${12 + (i % 3) * 28}%`;
+        el.style.animationDelay = `${i * -2.4}s`;
+        bg.appendChild(el);
+      });
+    })();
+
+    const SKINS = [
+      { id: "classic", name: "기본 (단색)", price: 0, w: "skin-classic-w", b: "skin-classic-b" },
+      { id: "crimson", name: "크림슨 그라데이션", price: 250, w: "skin-crimson", b: "skin-crimson" },
+      { id: "ocean", name: "오션 그라데이션", price: 250, w: "skin-ocean", b: "skin-ocean" },
+      { id: "aurora", name: "오로라 그라데이션", price: 450, w: "skin-aurora", b: "skin-aurora" },
+      { id: "sunset", name: "선셋 그라데이션", price: 450, w: "skin-sunset", b: "skin-sunset" },
+      { id: "royal", name: "로열 골드 그라데이션", price: 600, w: "skin-royal", b: "skin-royal" }
+    ];
+    const ICONS = [
+      { id: "default", glyph: "♔", name: "기본 왕관", price: 0 },
+      { id: "knight", glyph: "♘", name: "나이트", price: 150 },
+      { id: "queen", glyph: "♕", name: "퀸", price: 300 },
+      { id: "crown", glyph: "👑", name: "로열 크라운", price: 500 }
+    ];
+    const GLYPHS = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+    const VAL = { K: 900, Q: 90, R: 50, B: 30, N: 30, P: 10 };
+
+    let currentUser = null;
+    let unlimited = { ai: false, room: false };
+    let iconDraft = "default";
+    let game = null;
+    let sel = null;
+    let moves = [];
+    let roomRef = null;
+    let roomCode = null;
+    let timer = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function beep(freq = 540) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.frequency.value = freq;
+        g.gain.value = 0.05;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.08);
+      } catch (_) {}
+    }
+
+    function showAuthForm(mode) {
+      document.getElementById("authErr").textContent = "";
+      document.getElementById("authMenu").classList.toggle("hidden", mode !== "menu");
+      document.getElementById("loginForm").classList.toggle("hidden", mode !== "login");
+      document.getElementById("signupForm").classList.toggle("hidden", mode !== "signup");
+    }
+
+    function makeUser(id, nick, pw = "", isGuest = false) {
+      return {
+        id, nick, pw, isGuest,
+        coins: isGuest ? 200 : 500,
+        xp: 0, level: 1,
+        ownedSkins: ["classic"],
+        ownedIcons: ["default"],
+        equippedSkin: "classic",
+        equippedIcon: "default"
+      };
+    }
+
+    const saveLocal = u => localStorage.setItem("rc_u_" + u.id, JSON.stringify(u));
+    const loadLocal = id => { try { return JSON.parse(localStorage.getItem("rc_u_" + id) || "null"); } catch (_) { return null; } };
+
+    async function persistUser() {
+      if (!currentUser) return;
+      saveLocal(currentUser);
+      if (!currentUser.isGuest && db) {
+        try { await db.ref("users/" + currentUser.id).set(currentUser); } catch (_) {}
+      }
+    }
+
+    async function doSignup() {
+      const id = document.getElementById("signupId").value.trim();
+      const nick = document.getElementById("signupNick").value.trim() || id;
+      const pw = document.getElementById("signupPw").value;
+      const err = document.getElementById("authErr");
+      if (!id || !pw) return (err.textContent = "아이디와 비밀번호를 입력하세요.");
+      const safeId = id.replace(/[.#$/[\]]/g, "_");
+      if (db) {
         try {
-            if (typeof firebase !== 'undefined' && firebase.initializeApp) {
-                if (!firebase.apps || !firebase.apps.length) {
-                    firebase.initializeApp(firebaseConfig);
-                }
-                if (firebase.database) {
-                    db = firebase.database();
-                    const badge = document.getElementById('dbStatusBadge');
-                    if (badge) badge.textContent = 'Firebase 온라인 DB 연결됨';
-                }
-            } else {
-                const badge = document.getElementById('dbStatusBadge');
-                if (badge) badge.textContent = '로컬 모드 (샌드박스 폴백)';
-            }
-        } catch (e) {
-            console.warn('Firebase initialization skipped:', e);
-            const badge = document.getElementById('dbStatusBadge');
-            if (badge) badge.textContent = '로컬 모드 (샌드박스 폴백)';
-        }
+          const snap = await db.ref("users/" + safeId).get();
+          if (snap.exists()) return (err.textContent = "이미 존재하는 아이디입니다.");
+          const u = makeUser(safeId, nick, pw, false);
+          await db.ref("users/" + safeId).set(u);
+          enterLobby(u);
+          return;
+        } catch (_) {}
+      }
+      if (loadLocal(safeId)) return (err.textContent = "이미 존재하는 아이디입니다.");
+      const u = makeUser(safeId, nick, pw, false);
+      saveLocal(u);
+      enterLobby(u);
+    }
 
-        /* ==================== SOUND EFFECTS (Web Audio API) ==================== */
-        let audioCtx = null;
-        function playSound(type) {
-            try {
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                const now = audioCtx.currentTime;
-                if (type === 'move') {
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(340, now);
-                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
-                    gain.gain.setValueAtTime(0.16, now);
-                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-                    osc.start(now); osc.stop(now + 0.09);
-                } else if (type === 'capture') {
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(220, now);
-                    osc.frequency.exponentialRampToValueAtTime(70, now + 0.14);
-                    gain.gain.setValueAtTime(0.2, now);
-                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
-                    osc.start(now); osc.stop(now + 0.15);
-                } else if (type === 'check') {
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(660, now);
-                    osc.frequency.setValueAtTime(880, now + 0.08);
-                    gain.gain.setValueAtTime(0.16, now);
-                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-                    osc.start(now); osc.stop(now + 0.26);
-                } else if (type === 'win') {
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(523.25, now);
-                    osc.frequency.setValueAtTime(659.25, now + 0.1);
-                    osc.frequency.setValueAtTime(783.99, now + 0.2);
-                    gain.gain.setValueAtTime(0.2, now);
-                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
-                    osc.start(now); osc.stop(now + 0.46);
-                } else if (type === 'buy') {
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(720, now);
-                    osc.frequency.setValueAtTime(1080, now + 0.07);
-                    gain.gain.setValueAtTime(0.16, now);
-                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-                    osc.start(now); osc.stop(now + 0.21);
-                }
-            } catch (e) {}
-        }
+    async function doLogin() {
+      const id = document.getElementById("loginId").value.trim();
+      const pw = document.getElementById("loginPw").value;
+      const err = document.getElementById("authErr");
+      if (!id || !pw) return (err.textContent = "아이디와 비밀번호를 입력하세요.");
+      const safeId = id.replace(/[.#$/[\]]/g, "_");
+      let u = null;
+      if (db) {
+        try { const snap = await db.ref("users/" + safeId).get(); if (snap.exists()) u = snap.val(); } catch (_) {}
+      }
+      if (!u) u = loadLocal(safeId);
+      if (!u || u.pw !== pw) return (err.textContent = "아이디 또는 비밀번호가 일치하지 않습니다.");
+      enterLobby(u);
+    }
 
-        /* ==================== STORE CATALOG ==================== */
-        const PIECE_SKINS = [
-            { id: 'classic_white', name: '기본 화이트', price: 0, type: 'solid', color: '#f8fafc', desc: '클래식 화이트' },
-            { id: 'classic_black', name: '기본 블랙', price: 0, type: 'solid', color: '#18181b', desc: '클래식 블랙' },
-            { id: 'crimson', name: '크림슨', price: 250, type: 'gradient', gradient: 'linear-gradient(135deg, #ff6b6b, #dc2626, #7f1d1d)', desc: '정열의 크림슨 그라데이션' },
-            { id: 'ocean', name: '오션', price: 250, type: 'gradient', gradient: 'linear-gradient(135deg, #38bdf8, #2563eb, #1e3a8a)', desc: '깊은 오션 그라데이션' },
-            { id: 'aurora', name: '오로라', price: 450, type: 'gradient', gradient: 'linear-gradient(135deg, #00f2fe, #4facfe, #a855f7)', desc: '북극광 그라데이션' },
-            { id: 'sunset', name: '선셋', price: 400, type: 'gradient', gradient: 'linear-gradient(135deg, #fde047, #f97316, #e11d48)', desc: '노을빛 그라데이션' },
-            { id: 'royal_gold', name: '로열 골드', price: 600, type: 'gradient', gradient: 'linear-gradient(135deg, #fef08a, #f59e0b, #b45309)', desc: '황실의 황금 그라데이션' }
-        ];
+    function doGuest() {
+      enterLobby(makeUser("guest_" + Math.floor(100000 + Math.random() * 900000), "게스트", "", true));
+    }
 
-        const PROFILE_ICONS = [
-            { id: 'default', name: '기본 폰', emoji: '♟️', price: 0 },
-            { id: 'crown', name: '황금 왕관', emoji: '👑', price: 150 },
-            { id: 'knight', name: '기사', emoji: '♞', price: 200 },
-            { id: 'queen', name: '여왕', emoji: '♛', price: 250 },
-            { id: 'dragon', name: '드래곤', emoji: '🐉', price: 350 },
-            { id: 'diamond', name: '다이아', emoji: '💎', price: 400 }
-        ];
+    function doLogout() {
+      cleanupRoom();
+      currentUser = null;
+      document.getElementById("lobbyScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      showAuthForm("menu");
+    }
 
-        /* ==================== STORAGE HELPERS ==================== */
-        const USERS_KEY = 'royale_chess_users_v2';
-        const ROOMS_KEY = 'royale_chess_rooms_v2';
-        let localChannel = null;
-        try { localChannel = new BroadcastChannel('royale_chess_online_bc'); } catch (e) {}
+    function enterLobby(u) {
+      currentUser = u;
+      saveLocal(u);
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("lobbyScreen").classList.remove("hidden");
+      closePanels();
+      renderHud();
+    }
 
-        let currentUser = null;
-        let isGuest = false;
-        let currentRoomCode = null;
-        let isHost = false;
-        let roomRef = null;
+    function renderHud() {
+      if (!currentUser) return;
+      const ic = ICONS.find(x => x.id === currentUser.equippedIcon) || ICONS[0];
+      document.getElementById("hudCoins").textContent = currentUser.coins.toLocaleString() + " C";
+      document.getElementById("hudProfile").textContent = `${ic.glyph} ${currentUser.nick}`;
+      document.getElementById("hudLevel").textContent = `Lv.${currentUser.level} (${currentUser.xp})`;
+    }
 
-        function safeKey(str) { return String(str || '').replace(/[.#$/[\]]/g, '_'); }
-        function getLocalUsers() {
-            try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch { return {}; }
-        }
-        function setLocalUsers(obj) {
-            try { localStorage.setItem(USERS_KEY, JSON.stringify(obj)); } catch (e) {}
-        }
-        function getLocalRooms() {
-            try { return JSON.parse(localStorage.getItem(ROOMS_KEY)) || {}; } catch { return {}; }
-        }
-        function setLocalRooms(obj) {
-            try { localStorage.setItem(ROOMS_KEY, JSON.stringify(obj)); } catch (e) {}
-        }
+    function closePanels() {
+      ["panelAi", "panelFriend", "panelProfile", "panelCode", "panelStore"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    }
 
-        async function saveCurrentUser() {
-            if (!currentUser || isGuest) return;
-            const users = getLocalUsers();
-            users[currentUser.id] = currentUser;
-            setLocalUsers(users);
-            if (db) {
-                try { await db.ref('users/' + safeKey(currentUser.id)).set(currentUser); } catch (e) {}
-            }
-        }
+    function openPanel(name) {
+      closePanels();
+      if (name === "ai") document.getElementById("panelAi").classList.remove("hidden");
+      if (name === "friend") document.getElementById("panelFriend").classList.remove("hidden");
+      if (name === "code") { document.getElementById("codeInput").value = ""; document.getElementById("panelCode").classList.remove("hidden"); }
+      if (name === "profile") {
+        document.getElementById("profileNick").value = currentUser.nick;
+        document.getElementById("profilePw").value = "";
+        iconDraft = currentUser.equippedIcon;
+        renderProfileIcons();
+        document.getElementById("panelProfile").classList.remove("hidden");
+      }
+      if (name === "store") { renderStore(); document.getElementById("panelStore").classList.remove("hidden"); }
+    }
 
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-            const el = document.createElement('div');
-            const colors = {
-                info: 'bg-slate-800/95 border-slate-500 text-white',
-                success: 'bg-emerald-900/95 border-emerald-400 text-emerald-100',
-                error: 'bg-rose-900/95 border-rose-400 text-rose-100',
-                gold: 'bg-amber-900/95 border-amber-400 text-amber-100'
-            };
-            el.className = `px-4 py-3 rounded-xl border shadow-xl text-sm font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
-            el.textContent = msg;
-            container.appendChild(el);
-            setTimeout(() => {
-                el.style.opacity = '0';
-                el.style.transform = 'translateX(30px)';
-                setTimeout(() => el.remove(), 300);
-            }, 2600);
-        }
+    function toggleUnlimited(k) {
+      unlimited[k] = !unlimited[k];
+      document.getElementById(k + "UnlimitedBtn").classList.toggle("toggle-on", unlimited[k]);
+    }
 
-        /* ==================== PARTICLES ==================== */
-        function initParticles() {
-            const wrap = document.getElementById('bgParticles');
-            if (!wrap) return;
-            const glyphs = ['♔', '♕', '♖', '♗', '♘', '♙'];
-            for (let i = 0; i < 20; i++) {
-                const el = document.createElement('div');
-                el.className = 'particle';
-                el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-                el.style.left = Math.random() * 100 + 'vw';
-                el.style.fontSize = (24 + Math.random() * 54) + 'px';
-                el.style.animationDuration = (14 + Math.random() * 18) + 's';
-                el.style.animationDelay = (-Math.random() * 20) + 's';
-                wrap.appendChild(el);
-            }
-        }
-        initParticles();
+    function getLimit(k) {
+      if (unlimited[k]) return null;
+      const v = Math.max(5, Number(document.getElementById(k + "TimeVal").value) || 30);
+      return document.getElementById(k + "TimeUnit").value === "min" ? v * 60 : v;
+    }
 
-        /* ==================== AUTH LOGIC ==================== */
-        function openAuthForm(mode) {
-            document.getElementById('authMenuButtons').classList.add('hidden');
-            document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
-            document.getElementById('registerForm').classList.toggle('hidden', mode !== 'register');
-        }
-        function resetAuthView() {
-            document.getElementById('authMenuButtons').classList.remove('hidden');
-            document.getElementById('loginForm').classList.add('hidden');
-            document.getElementById('registerForm').classList.add('hidden');
-        }
-        async function handleRegister(e) {
-            e.preventDefault();
-            const id = document.getElementById('regId').value.trim();
-            const pw = document.getElementById('regPw').value;
-            const nick = document.getElementById('regNick').value.trim();
-            if (!id || !pw || !nick) return showToast('모든 항목을 입력해 주세요.', 'error');
+    function renderProfileIcons() {
+      const box = document.getElementById("profileIcons");
+      box.innerHTML = "";
+      ICONS.filter(i => currentUser.ownedIcons.includes(i.id)).forEach(i => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = `${i.glyph} ${i.name}`;
+        if (i.id === iconDraft) b.classList.add("toggle-on");
+        b.onclick = () => { iconDraft = i.id; renderProfileIcons(); };
+        box.appendChild(b);
+      });
+    }
 
-            const users = getLocalUsers();
-            if (users[id]) return showToast('이미 존재하는 아이디입니다.', 'error');
-            if (db) {
-                try {
-                    const snap = await db.ref('users/' + safeKey(id)).get();
-                    if (snap && snap.exists()) return showToast('이미 존재하는 아이디입니다.', 'error');
-                } catch (err) {}
-            }
+    async function saveProfile() {
+      const nick = document.getElementById("profileNick").value.trim();
+      const pw = document.getElementById("profilePw").value;
+      if (nick) currentUser.nick = nick;
+      if (pw && !currentUser.isGuest) currentUser.pw = pw;
+      currentUser.equippedIcon = iconDraft;
+      await persistUser();
+      renderHud();
+      toast("프로필이 저장되었습니다.");
+      closePanels();
+    }
 
-            const newUser = {
-                id, pw, nickname: nick,
-                coins: 500, level: 1, exp: 0,
-                ownedSkins: ['classic_white', 'classic_black'],
-                equippedSkin: 'classic_white',
-                ownedIcons: ['default'],
-                equippedIcon: 'default'
-            };
-            users[id] = newUser;
-            setLocalUsers(users);
-            if (db) {
-                try { await db.ref('users/' + safeKey(id)).set(newUser); } catch (err) {}
-            }
-            currentUser = newUser;
-            isGuest = false;
-            showToast('회원가입 완료! 500 코인이 지급되었습니다.', 'success');
-            enterLobby();
-        }
+    function renderStore() {
+      const sBox = document.getElementById("storeSkins");
+      const iBox = document.getElementById("storeIcons");
+      sBox.innerHTML = "";
+      iBox.innerHTML = "";
 
-        async function handleLogin(e) {
-            e.preventDefault();
-            const id = document.getElementById('loginId').value.trim();
-            const pw = document.getElementById('loginPw').value;
-            let found = null;
-            if (db) {
-                try {
-                    const snap = await db.ref('users/' + safeKey(id)).get();
-                    if (snap && snap.exists()) found = snap.val();
-                } catch (err) {}
-            }
-            if (!found) {
-                const users = getLocalUsers();
-                found = users[id] || null;
-            }
-            if (!found || found.pw !== pw) return showToast('아이디 또는 비밀번호가 올바르지 않습니다.', 'error');
-            currentUser = found;
-            isGuest = false;
-            showToast(`${currentUser.nickname}님 환영합니다!`, 'success');
-            enterLobby();
-        }
-
-        function loginAsGuest() {
-            currentUser = {
-                id: 'guest_' + Math.floor(1000 + Math.random() * 8999),
-                pw: '',
-                nickname: '게스트_' + Math.floor(100 + Math.random() * 899),
-                coins: 500, level: 1, exp: 0,
-                ownedSkins: ['classic_white', 'classic_black'],
-                equippedSkin: 'classic_white',
-                ownedIcons: ['default'],
-                equippedIcon: 'default'
-            };
-            isGuest = true;
-            showToast('게스트 모드로 입장했습니다.', 'info');
-            enterLobby();
-        }
-
-        function handleLogout() {
-            cleanupRoom();
-            currentUser = null;
-            isGuest = false;
-            document.getElementById('lobbyView').classList.add('hidden');
-            document.getElementById('gameView').classList.add('hidden');
-            document.getElementById('authView').classList.remove('hidden');
-            resetAuthView();
-            showToast('로그아웃되었습니다.', 'info');
-        }
-
-        /* ==================== LOBBY & MODALS ==================== */
-        function getIconEmoji(id) {
-            return (PROFILE_ICONS.find(i => i.id === id) || PROFILE_ICONS[0]).emoji;
-        }
-        function getSkinObj(id) {
-            return PIECE_SKINS.find(s => s.id === id) || PIECE_SKINS[0];
-        }
-        function updateLobbyUI() {
-            if (!currentUser) return;
-            document.getElementById('lobbyCoins').textContent = Number(currentUser.coins || 0).toLocaleString();
-            document.getElementById('lobbyNick').textContent = currentUser.nickname;
-            document.getElementById('lobbyAvatar').textContent = getIconEmoji(currentUser.equippedIcon);
-            document.getElementById('lobbyLevel').textContent = `Lv.${currentUser.level}`;
-            const needExp = currentUser.level * 100;
-            const pct = Math.min(100, (currentUser.exp / needExp) * 100);
-            document.getElementById('lobbyExpBar').style.width = pct + '%';
-            document.getElementById('lobbyExpText').textContent = `${currentUser.exp} / ${needExp} EXP`;
-        }
-        function enterLobby() {
-            document.getElementById('authView').classList.add('hidden');
-            document.getElementById('gameView').classList.add('hidden');
-            document.getElementById('lobbyView').classList.remove('hidden');
-            updateLobbyUI();
-        }
-        function openModal(html) {
-            document.getElementById('modalContent').innerHTML = html;
-            document.getElementById('modalOverlay').classList.remove('hidden');
-        }
-        function closeModal() {
-            document.getElementById('modalOverlay').classList.add('hidden');
-        }
-
-        function openProfileModal() {
-            const iconGrid = currentUser.ownedIcons.map(id => {
-                const ic = PROFILE_ICONS.find(i => i.id === id);
-                if (!ic) return '';
-                const active = currentUser.equippedIcon === id;
-                return `<button type="button" onclick="equipIcon('${id}')" class="p-3 rounded-xl border text-2xl flex flex-col items-center gap-1 transition ${active ? 'bg-amber-500/20 border-amber-400' : 'bg-slate-900 border-slate-700 hover:border-slate-500'}">
-                    <span>${ic.emoji}</span>
-                    <span class="text-[10px] text-slate-300">${ic.name}</span>
-                </button>`;
-            }).join('');
-
-            openModal(`
-                <div class="flex justify-between items-center mb-5">
-                    <h3 class="text-xl font-bold text-white">내 프로필 관리</h3>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
-                </div>
-                <div class="space-y-5">
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-2">보유 프로필 아이콘 장착</label>
-                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${iconGrid}</div>
-                    </div>
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-1">닉네임 변경</label>
-                        <div class="flex gap-2">
-                            <input id="editNick" type="text" value="${currentUser.nickname}" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-amber-400">
-                            <button type="button" onclick="saveNickname()" class="btn-gold px-4 py-2 rounded-xl text-sm">변경</button>
-                        </div>
-                    </div>
-                    ${!isGuest ? `
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-1">비밀번호 변경</label>
-                        <div class="flex gap-2">
-                            <input id="editPw" type="password" placeholder="새 비밀번호" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-amber-400">
-                            <button type="button" onclick="savePassword()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold">변경</button>
-                        </div>
-                    </div>` : `<p class="text-xs text-slate-500">※ 게스트 계정은 비밀번호 변경이 지원되지 않습니다.</p>`}
-                </div>
-            `);
-        }
-        function equipIcon(id) {
-            currentUser.equippedIcon = id;
-            saveCurrentUser(); updateLobbyUI(); openProfileModal();
-            showToast('프로필 아이콘이 변경되었습니다.', 'success');
-        }
-        function saveNickname() {
-            const val = document.getElementById('editNick').value.trim();
-            if (!val) return showToast('닉네임을 입력하세요.', 'error');
-            currentUser.nickname = val;
-            saveCurrentUser(); updateLobbyUI();
-            showToast('닉네임이 변경되었습니다.', 'success');
-        }
-        function savePassword() {
-            const val = document.getElementById('editPw').value;
-            if (!val) return showToast('새 비밀번호를 입력하세요.', 'error');
-            currentUser.pw = val;
-            saveCurrentUser();
-            document.getElementById('editPw').value = '';
-            showToast('비밀번호가 변경되었습니다.', 'success');
-        }
-
-        function showEventModal() {
-            openModal(`
-                <div class="text-center py-4">
-                    <div class="text-5xl mb-3">🎁</div>
-                    <h3 class="text-xl font-bold text-white mb-2">이벤트</h3>
-                    <p class="text-slate-300 mb-6">아직은 이벤트가 없어요.</p>
-                    <button type="button" onclick="closeModal()" class="btn-gold px-8 py-2.5 rounded-xl">닫기</button>
-                </div>
-            `);
-        }
-
-        /* Code Modal - Silently unlocks ALL skins and icons for exact "Master" without any hint */
-        function openCodeModal() {
-            openModal(`
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-xl font-bold text-white">코드 입력</h3>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
-                </div>
-                <div class="flex gap-2">
-                    <input id="promoCodeInput" type="text" placeholder="코드 입력" class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white outline-none focus:border-emerald-400">
-                    <button type="button" onclick="submitPromoCode()" class="btn-cyan px-5 py-3 rounded-xl text-sm">확인</button>
-                </div>
-            `);
-        }
-        function submitPromoCode() {
-            const val = document.getElementById('promoCodeInput').value.trim();
-            if (val === 'Master') {
-                currentUser.ownedSkins = PIECE_SKINS.map(s => s.id);
-                currentUser.ownedIcons = PROFILE_ICONS.map(i => i.id);
-                saveCurrentUser();
-                closeModal();
-            } else {
-                showToast('유효하지 않은 코드입니다.', 'error');
-            }
-        }
-
-        /* ==================== STORE ==================== */
-        let storeTab = 'skins';
-        function openStoreModal(tab = 'skins') {
-            storeTab = tab;
-            const skinsHtml = PIECE_SKINS.map(s => {
-                const owned = currentUser.ownedSkins.includes(s.id);
-                const equipped = currentUser.equippedSkin === s.id;
-                const style = s.type === 'gradient'
-                    ? `background-image:${s.gradient}; -webkit-background-clip:text; background-clip:text; color:transparent;`
-                    : `color:${s.color};`;
-                return `<div class="p-4 rounded-2xl bg-slate-950/80 border ${equipped ? 'border-amber-400' : 'border-slate-700/80'} flex flex-col items-center text-center gap-2">
-                    <div class="text-5xl drop-shadow" style="${style}">♛</div>
-                    <div class="font-bold text-sm text-white">${s.name}</div>
-                    <div class="text-[11px] text-slate-400">${s.desc}</div>
-                    ${owned
-                        ? `<button type="button" onclick="equipSkin('${s.id}')" class="mt-2 w-full py-1.5 rounded-xl text-xs font-bold ${equipped ? 'bg-amber-500/30 text-amber-300 border border-amber-400/50' : 'bg-slate-700 hover:bg-slate-600 text-white'}">${equipped ? '장착 중' : '장착하기'}</button>`
-                        : `<button type="button" onclick="buySkin('${s.id}')" class="mt-2 w-full py-1.5 rounded-xl text-xs font-bold btn-gold">🪙 ${s.price}</button>`
-                    }
-                </div>`;
-            }).join('');
-
-            const iconsHtml = PROFILE_ICONS.map(ic => {
-                const owned = currentUser.ownedIcons.includes(ic.id);
-                const equipped = currentUser.equippedIcon === ic.id;
-                return `<div class="p-4 rounded-2xl bg-slate-950/80 border ${equipped ? 'border-amber-400' : 'border-slate-700/80'} flex flex-col items-center text-center gap-2">
-                    <div class="text-4xl">${ic.emoji}</div>
-                    <div class="font-bold text-sm text-white">${ic.name}</div>
-                    ${owned
-                        ? `<button type="button" onclick="equipStoreIcon('${ic.id}')" class="mt-2 w-full py-1.5 rounded-xl text-xs font-bold ${equipped ? 'bg-amber-500/30 text-amber-300 border border-amber-400/50' : 'bg-slate-700 hover:bg-slate-600 text-white'}">${equipped ? '장착 중' : '장착하기'}</button>`
-                        : `<button type="button" onclick="buyIcon('${ic.id}')" class="mt-2 w-full py-1.5 rounded-xl text-xs font-bold btn-gold">🪙 ${ic.price}</button>`
-                    }
-                </div>`;
-            }).join('');
-
-            openModal(`
-                <div class="flex justify-between items-center mb-4">
-                    <div>
-                        <h3 class="text-xl font-bold text-white">💎 스토어</h3>
-                        <p class="text-xs text-amber-400 font-bold mt-0.5">보유 코인: 🪙 ${currentUser.coins.toLocaleString()}</p>
-                    </div>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
-                </div>
-                <div class="flex gap-2 mb-4">
-                    <button type="button" onclick="openStoreModal('skins')" class="flex-1 py-2 rounded-xl text-sm font-bold ${storeTab === 'skins' ? 'btn-gold' : 'bg-slate-800 text-slate-300'}">말 스킨</button>
-                    <button type="button" onclick="openStoreModal('icons')" class="flex-1 py-2 rounded-xl text-sm font-bold ${storeTab === 'icons' ? 'btn-gold' : 'bg-slate-800 text-slate-300'}">프로필 아이콘</button>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${storeTab === 'skins' ? skinsHtml : iconsHtml}</div>
-            `);
-        }
-        function buySkin(id) {
-            const s = PIECE_SKINS.find(x => x.id === id);
-            if (currentUser.coins < s.price) return showToast('코인이 부족합니다.', 'error');
+      SKINS.forEach(s => {
+        const owned = currentUser.ownedSkins.includes(s.id);
+        const eq = currentUser.equippedSkin === s.id;
+        const card = document.createElement("div");
+        card.className = "panel";
+        card.style.margin = "0";
+        card.innerHTML = `<div class="row" style="justify-content:space-between">
+          <div><span class="piece-preview ${s.w}">♕</span> <strong>${s.name}</strong></div>
+          <span class="muted">${owned ? "보유중" : s.price + " C"}</span>
+        </div>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.style.marginTop = "12px";
+        btn.textContent = eq ? "장착 중" : owned ? "장착하기" : "구매하기";
+        btn.onclick = async () => {
+          if (!owned) {
+            if (currentUser.coins < s.price) return toast("코인이 부족합니다.");
             currentUser.coins -= s.price;
-            currentUser.ownedSkins.push(id);
-            currentUser.equippedSkin = id;
-            saveCurrentUser(); updateLobbyUI(); playSound('buy');
-            showToast(`${s.name} 스킨 구매 및 장착 완료!`, 'success');
-            openStoreModal('skins');
-        }
-        function equipSkin(id) {
-            currentUser.equippedSkin = id;
-            saveCurrentUser(); showToast('말 스킨이 장착되었습니다.', 'info');
-            openStoreModal('skins');
-        }
-        function buyIcon(id) {
-            const ic = PROFILE_ICONS.find(x => x.id === id);
-            if (currentUser.coins < ic.price) return showToast('코인이 부족합니다.', 'error');
+            currentUser.ownedSkins.push(s.id);
+          }
+          currentUser.equippedSkin = s.id;
+          await persistUser(); renderHud(); renderStore();
+        };
+        card.appendChild(btn);
+        sBox.appendChild(card);
+      });
+
+      ICONS.forEach(ic => {
+        const owned = currentUser.ownedIcons.includes(ic.id);
+        const eq = currentUser.equippedIcon === ic.id;
+        const card = document.createElement("div");
+        card.className = "panel";
+        card.style.margin = "0";
+        card.innerHTML = `<div class="row" style="justify-content:space-between">
+          <div><span style="font-size:26px">${ic.glyph}</span> <strong>${ic.name}</strong></div>
+          <span class="muted">${owned ? "보유중" : ic.price + " C"}</span>
+        </div>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.style.marginTop = "12px";
+        btn.textContent = eq ? "장착 중" : owned ? "장착하기" : "구매하기";
+        btn.onclick = async () => {
+          if (!owned) {
+            if (currentUser.coins < ic.price) return toast("코인이 부족합니다.");
             currentUser.coins -= ic.price;
-            currentUser.ownedIcons.push(id);
-            currentUser.equippedIcon = id;
-            saveCurrentUser(); updateLobbyUI(); playSound('buy');
-            showToast(`${ic.name} 아이콘 구매 및 장착 완료!`, 'success');
-            openStoreModal('icons');
-        }
-        function equipStoreIcon(id) {
-            currentUser.equippedIcon = id;
-            saveCurrentUser(); updateLobbyUI(); showToast('프로필 아이콘이 장착되었습니다.', 'info');
-            openStoreModal('icons');
-        }
-
-        /* ==================== AI & FRIEND MATCH SETUP ==================== */
-        let setupConfig = { diff: 'medium', targetScore: 3, timeLimit: 60 };
-        function openAiSetupModal() {
-            openModal(`
-                <div class="flex justify-between items-center mb-5">
-                    <h3 class="text-xl font-bold text-white">🤖 AI와 대전 설정</h3>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
-                </div>
-                <div class="space-y-5">
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-2">상대 AI 난이도</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button type="button" onclick="setupConfig.diff='easy';openAiSetupModal()" class="py-2.5 rounded-xl text-sm font-bold border ${setupConfig.diff==='easy'?'bg-emerald-500/20 border-emerald-400 text-emerald-300':'bg-slate-900 border-slate-700 text-slate-300'}">쉬움</button>
-                            <button type="button" onclick="setupConfig.diff='medium';openAiSetupModal()" class="py-2.5 rounded-xl text-sm font-bold border ${setupConfig.diff==='medium'?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-900 border-slate-700 text-slate-300'}">보통</button>
-                            <button type="button" onclick="setupConfig.diff='hard';openAiSetupModal()" class="py-2.5 rounded-xl text-sm font-bold border ${setupConfig.diff==='hard'?'bg-rose-500/20 border-rose-400 text-rose-300':'bg-slate-900 border-slate-700 text-slate-300'}">어려움</button>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-2">몇 점제 (최대 5점제)</label>
-                        <div class="grid grid-cols-5 gap-2">
-                            ${[1,2,3,4,5].map(n => `<button type="button" onclick="setupConfig.targetScore=${n};openAiSetupModal()" class="py-2 rounded-xl text-sm font-bold border ${setupConfig.targetScore===n?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-900 border-slate-700 text-slate-300'}">${n}점</button>`).join('')}
-                        </div>
-                    </div>
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-2">한 턴당 제한시간</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            ${[{v:15,l:'15초'},{v:30,l:'30초'},{v:60,l:'1분'},{v:180,l:'3분'},{v:300,l:'5분'},{v:0,l:'제한없음'}].map(t => `<button type="button" onclick="setupConfig.timeLimit=${t.v};openAiSetupModal()" class="py-2 rounded-xl text-sm font-bold border ${setupConfig.timeLimit===t.v?'bg-cyan-500/20 border-cyan-400 text-cyan-300':'bg-slate-900 border-slate-700 text-slate-300'}">${t.l}</button>`).join('')}
-                        </div>
-                    </div>
-                    <button type="button" onclick="startAiGame()" class="btn-gold w-full py-3.5 rounded-xl text-base">게임 시작</button>
-                </div>
-            `);
-        }
-
-        function openFriendMenuModal() {
-            openModal(`
-                <div class="flex justify-between items-center mb-5">
-                    <h3 class="text-xl font-bold text-white">⚔️ 친구와 대전</h3>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
-                </div>
-                <div class="grid grid-cols-1 gap-3">
-                    <button type="button" onclick="openCreateRoomModal()" class="btn-gold py-4 rounded-2xl text-base">방 만들기</button>
-                    <button type="button" onclick="openJoinRoomModal()" class="btn-cyan py-4 rounded-2xl text-base">방 들어가기</button>
-                </div>
-            `);
-        }
-
-        function openCreateRoomModal() {
-            openModal(`
-                <div class="flex justify-between items-center mb-5">
-                    <h3 class="text-xl font-bold text-white">방 만들기</h3>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
-                </div>
-                <div class="space-y-5">
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-2">몇 점제 (최대 5점제)</label>
-                        <div class="grid grid-cols-5 gap-2">
-                            ${[1,2,3,4,5].map(n => `<button type="button" onclick="setupConfig.targetScore=${n};openCreateRoomModal()" class="py-2 rounded-xl text-sm font-bold border ${setupConfig.targetScore===n?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-900 border-slate-700 text-slate-300'}">${n}점</button>`).join('')}
-                        </div>
-                    </div>
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-2">한 턴당 제한시간</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            ${[{v:15,l:'15초'},{v:30,l:'30초'},{v:60,l:'1분'},{v:180,l:'3분'},{v:300,l:'5분'},{v:0,l:'제한없음'}].map(t => `<button type="button" onclick="setupConfig.timeLimit=${t.v};openCreateRoomModal()" class="py-2 rounded-xl text-sm font-bold border ${setupConfig.timeLimit===t.v?'bg-cyan-500/20 border-cyan-400 text-cyan-300':'bg-slate-900 border-slate-700 text-slate-300'}">${t.l}</button>`).join('')}
-                        </div>
-                    </div>
-                    <button type="button" onclick="createFriendRoom()" class="btn-gold w-full py-3.5 rounded-xl text-base">방 생성</button>
-                </div>
-            `);
-        }
-
-        async function createFriendRoom() {
-            const len = 4 + Math.floor(Math.random() * 5);
-            let code = '';
-            for (let i = 0; i < len; i++) code += Math.floor(Math.random() * 10);
-            currentRoomCode = code;
-            isHost = true;
-
-            const hostInfo = { id: currentUser.id, nick: currentUser.nickname, icon: currentUser.equippedIcon, skin: currentUser.equippedSkin };
-            const roomData = {
-                code,
-                host: hostInfo,
-                guest: null,
-                players: { [safeKey(currentUser.id)]: hostInfo },
-                targetScore: setupConfig.targetScore,
-                timeLimit: setupConfig.timeLimit,
-                lastMove: null
-            };
-
-            const rooms = getLocalRooms();
-            rooms[code] = roomData;
-            setLocalRooms(rooms);
-
-            if (db) {
-                try {
-                    roomRef = db.ref('rooms/' + code);
-                    await roomRef.set(roomData);
-                    roomRef.on('value', (snap) => {
-                        const r = snap.val();
-                        if (!r) return;
-                        if (r.guest && gameState.roundOver === undefined) return;
-                        if (r.guest && document.getElementById('gameView').classList.contains('hidden')) {
-                            startFriendGame(r, true);
-                        } else if (r.lastMove && gameState.mode === 'friend' && r.lastMove.by !== currentUser.id) {
-                            const lm = r.lastMove;
-                            if (!gameState.lastMove || gameState.lastMove.ts !== lm.ts) {
-                                executeMove(lm.fr, lm.fc, lm.tr, lm.tc, true, lm.ts);
-                            }
-                        } else if (r.resignedBy && r.resignedBy !== currentUser.id && gameState.mode === 'friend' && !gameState.roundOver) {
-                            showToast('상대방이 기권했습니다!', 'gold');
-                            handleRoundEnd(gameState.myColor);
-                        }
-                    });
-                } catch (e) {}
-            }
-
-            openModal(`
-                <div class="text-center py-4 space-y-4">
-                    <div class="text-4xl">📡</div>
-                    <h3 class="text-xl font-bold text-white">방이 생성되었습니다!</h3>
-                    <p class="text-sm text-slate-400">친구에게 아래 숫자 코드를 알려주세요</p>
-                    <div class="text-4xl font-mono font-extrabold tracking-widest text-amber-400 bg-slate-950 py-4 rounded-2xl border border-amber-500/40 select-all">
-                        ${code}
-                    </div>
-                    <p class="text-xs text-cyan-300 animate-pulse">상대방이 입장하기를 기다리는 중...</p>
-                    <button type="button" onclick="cancelWaitingRoom()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold">방 닫기</button>
-                </div>
-            `);
-        }
-
-        function cleanupRoom() {
-            if (roomRef) {
-                try { roomRef.off(); } catch (e) {}
-                roomRef = null;
-            }
-        }
-
-        function cancelWaitingRoom() {
-            if (currentRoomCode) {
-                const rooms = getLocalRooms();
-                delete rooms[currentRoomCode];
-                setLocalRooms(rooms);
-                if (db) { try { db.ref('rooms/' + currentRoomCode).remove(); } catch (e) {} }
-            }
-            cleanupRoom();
-            currentRoomCode = null;
-            closeModal();
-        }
-
-        function openJoinRoomModal() {
-            openModal(`
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-xl font-bold text-white">방 들어가기</h3>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
-                </div>
-                <p class="text-xs text-slate-400 mb-3">친구가 알려준 4~8자리 숫자 코드를 입력하세요.</p>
-                <div class="flex gap-2">
-                    <input id="joinCodeInput" type="text" maxlength="8" placeholder="숫자 코드 입력" class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-lg tracking-wider outline-none focus:border-cyan-400">
-                    <button type="button" onclick="joinFriendRoom()" class="btn-cyan px-5 py-3 rounded-xl text-sm">입장</button>
-                </div>
-            `);
-        }
-
-        async function joinFriendRoom() {
-            const code = document.getElementById('joinCodeInput').value.trim();
-            if (!/^\d{4,8}$/.test(code)) return showToast('4~8자리 숫자를 입력하세요.', 'error');
-
-            const guestInfo = { id: currentUser.id, nick: currentUser.nickname, icon: currentUser.equippedIcon, skin: currentUser.equippedSkin };
-
-            if (db) {
-                try {
-                    const ref = db.ref('rooms/' + code);
-                    const snap = await ref.get();
-                    if (snap && snap.exists()) {
-                        const res = await ref.child('players').transaction((players) => {
-                            const cur = players || {};
-                            if (cur[safeKey(currentUser.id)]) return cur;
-                            if (Object.keys(cur).length >= 2) return;
-                            cur[safeKey(currentUser.id)] = guestInfo;
-                            return cur;
-                        });
-                        if (!res.committed) return showToast('이미 2명이 차있어 들어갈 수 없습니다.', 'error');
-                        await ref.update({ guest: guestInfo });
-                        const updated = (await ref.get()).val();
-                        currentRoomCode = code;
-                        isHost = false;
-                        roomRef = ref;
-                        roomRef.on('value', (s) => {
-                            const r = s.val();
-                            if (!r) return;
-                            if (r.lastMove && gameState.mode === 'friend' && r.lastMove.by !== currentUser.id) {
-                                const lm = r.lastMove;
-                                if (!gameState.lastMove || gameState.lastMove.ts !== lm.ts) {
-                                    executeMove(lm.fr, lm.fc, lm.tr, lm.tc, true, lm.ts);
-                                }
-                            } else if (r.resignedBy && r.resignedBy !== currentUser.id && gameState.mode === 'friend' && !gameState.roundOver) {
-                                showToast('상대방이 기권했습니다!', 'gold');
-                                handleRoundEnd(gameState.myColor);
-                            }
-                        });
-                        startFriendGame(updated, false);
-                        return;
-                    }
-                } catch (e) {}
-            }
-
-            // Local fallback
-            const rooms = getLocalRooms();
-            const room = rooms[code];
-            if (!room) return showToast('존재하지 않는 방 코드입니다.', 'error');
-            if (room.guest) return showToast('이미 2명이 차있어 들어갈 수 없습니다.', 'error');
-            room.guest = guestInfo;
-            setLocalRooms(rooms);
-            currentRoomCode = code;
-            isHost = false;
-            if (localChannel) localChannel.postMessage({ type: 'ROOM_JOINED', code, guest: guestInfo });
-            startFriendGame(room, false);
-        }
-
-        if (localChannel) {
-            localChannel.onmessage = (ev) => {
-                const data = ev.data;
-                if (!data || data.code !== currentRoomCode) return;
-                if (data.type === 'ROOM_JOINED' && isHost) {
-                    const rooms = getLocalRooms();
-                    const room = rooms[currentRoomCode];
-                    if (room) {
-                        room.guest = data.guest;
-                        setLocalRooms(rooms);
-                        startFriendGame(room, true);
-                    }
-                } else if (data.type === 'MOVE' && gameState.mode === 'friend') {
-                    executeMove(data.fr, data.fc, data.tr, data.tc, true, data.ts);
-                } else if (data.type === 'RESIGN' && gameState.mode === 'friend') {
-                    showToast('상대방이 기권했습니다!', 'gold');
-                    handleRoundEnd(gameState.myColor);
-                }
-            };
-        }
-
-        /* ==================== CHESS ENGINE & BOARD ==================== */
-        const PIECE_GLYPHS = {
-            K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
-            k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+            currentUser.ownedIcons.push(ic.id);
+          }
+          currentUser.equippedIcon = ic.id;
+          await persistUser(); renderHud(); renderStore();
         };
-        const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+        card.appendChild(btn);
+        iBox.appendChild(card);
+      });
+    }
 
-        let gameState = {
-            mode: 'ai', diff: 'medium', board: [], turn: 'w', myColor: 'w',
-            selected: null, legalMoves: [], lastMove: null, enPassant: null,
-            castling: { wK: true, wQ: true, bK: true, bQ: true },
-            targetScore: 3, myScore: 0, oppScore: 0, timeLimit: 0, myTime: 0, oppTime: 0,
-            timerId: null, capturedByMe: [], capturedByOpp: [], history: [],
-            mySkinObj: null, oppSkinObj: null, sameSkinActive: false, roundOver: false
+    async function redeemCode() {
+      const code = document.getElementById("codeInput").value.trim();
+      if (code === "Master") {
+        currentUser.ownedSkins = SKINS.map(s => s.id);
+        currentUser.ownedIcons = ICONS.map(i => i.id);
+        await persistUser();
+        renderStore();
+      }
+    }
+
+    /* Chess Engine */
+    function initBoard() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+      for (let c = 0; c < 8; c++) {
+        b[0][c] = "b" + back[c]; b[1][c] = "bP";
+        b[6][c] = "wP"; b[7][c] = "w" + back[c];
+      }
+      return b;
+    }
+    const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+    function pseudo(b, r, c) {
+      const p = b[r][c]; if (!p) return [];
+      const col = p[0], t = p[1], opp = col === "w" ? "b" : "w", out = [];
+      const slide = dirs => dirs.forEach(([dr, dc]) => {
+        let nr = r + dr, nc = c + dc;
+        while (inB(nr, nc)) {
+          if (!b[nr][nc]) out.push([nr, nc]);
+          else { if (b[nr][nc][0] === opp) out.push([nr, nc]); break; }
+          nr += dr; nc += dc;
+        }
+      });
+      if (t === "P") {
+        const d = col === "w" ? -1 : 1, sr = col === "w" ? 6 : 1;
+        if (inB(r + d, c) && !b[r + d][c]) { out.push([r + d, c]); if (r === sr && !b[r + 2 * d][c]) out.push([r + 2 * d, c]); }
+        [-1, 1].forEach(dc => { if (inB(r + d, c + dc) && b[r + d][c + dc] && b[r + d][c + dc][0] === opp) out.push([r + d, c + dc]); });
+      } else if (t === "N") [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => { if (inB(r+dr, c+dc) && (!b[r+dr][c+dc] || b[r+dr][c+dc][0] === opp)) out.push([r+dr, c+dc]); });
+      else if (t === "B") slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      else if (t === "R") slide([[-1,0],[1,0],[0,-1],[0,1]]);
+      else if (t === "Q") slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+      else if (t === "K") [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => { if (inB(r+dr, c+dc) && (!b[r+dr][c+dc] || b[r+dr][c+dc][0] === opp)) out.push([r+dr, c+dc]); });
+      return out;
+    }
+
+    function inCheck(b, col) {
+      let kr = -1, kc = -1;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === col + "K") { kr = r; kc = c; }
+      if (kr < 0) return false;
+      const opp = col === "w" ? "b" : "w";
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] && b[r][c][0] === opp && pseudo(b, r, c).some(([mr, mc]) => mr === kr && mc === kc)) return true;
+      return false;
+    }
+
+    function legal(b, r, c) {
+      const p = b[r][c]; if (!p) return [];
+      return pseudo(b, r, c).filter(([nr, nc]) => {
+        const cp = b.map(row => row.slice());
+        cp[nr][nc] = cp[r][c]; cp[r][c] = null;
+        return !inCheck(cp, p[0]);
+      });
+    }
+
+    function hasLegal(b, col) {
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] && b[r][c][0] === col && legal(b, r, c).length) return true;
+      return false;
+    }
+
+    function startAiGame() {
+      cleanupRoom();
+      game = {
+        mode: "ai",
+        diff: document.getElementById("aiDiff").value,
+        target: Number(document.getElementById("aiTarget").value) || 3,
+        limit: getLimit("ai"),
+        myColor: "w",
+        board: initBoard(),
+        turn: "w",
+        scoreW: 0, scoreB: 0,
+        skinW: currentUser.equippedSkin,
+        skinB: "classic",
+        logs: [],
+        ended: false
+      };
+      showGame(); resetTimer(); renderGame();
+    }
+
+    async function createRoom() {
+      if (!db) return toast("온라인 DB가 연결되지 않았습니다.");
+      const code = String(Math.floor(1000 + Math.random() * 90000000)).slice(0, Math.floor(4 + Math.random() * 5));
+      const target = Number(document.getElementById("roomTarget").value) || 3;
+      const limit = getLimit("room");
+      const ref = db.ref("rooms/" + code);
+      await ref.set({
+        code, target, limit, turn: "w", scoreW: 0, scoreB: 0, board: initBoard(),
+        players: { [currentUser.id]: { nick: currentUser.nick, color: "w", skin: currentUser.equippedSkin } },
+        logs: ["방 생성됨"]
+      });
+      document.getElementById("roomCreatedMsg").textContent = `방 코드: ${code} (친구 입장 대기 중)`;
+      attachRoom(code, "w");
+    }
+
+    async function joinRoom() {
+      if (!db) return toast("온라인 DB가 연결되지 않았습니다.");
+      const code = document.getElementById("joinCodeInput").value.trim();
+      if (!/^\d{4,8}$/.test(code)) return toast("4~8자리 숫자를 입력하세요.");
+      const ref = db.ref("rooms/" + code);
+      const snap = await ref.get();
+      if (!snap.exists()) return toast("존재하지 않는 방입니다.");
+      const res = await ref.child("players").transaction(players => {
+        const cur = players || {};
+        if (cur[currentUser.id]) return cur;
+        if (Object.keys(cur).length >= 2) return;
+        cur[currentUser.id] = { nick: currentUser.nick, color: "b", skin: currentUser.equippedSkin };
+        return cur;
+      });
+      if (!res.committed) return toast("이미 2명이 차 있어 입장할 수 없습니다.");
+      attachRoom(code, (res.snapshot.val()[currentUser.id] || {}).color || "b");
+    }
+
+    function attachRoom(code, myColor) {
+      cleanupRoom();
+      roomCode = code;
+      roomRef = db.ref("rooms/" + code);
+      roomRef.on("value", snap => {
+        const d = snap.val(); if (!d) return;
+        const players = Object.values(d.players || {});
+        const pW = players.find(p => p.color === "w");
+        const pB = players.find(p => p.color === "b");
+        game = {
+          mode: "friend", code, target: d.target || 3, limit: d.limit ?? null, myColor,
+          board: d.board || initBoard(), turn: d.turn || "w", scoreW: d.scoreW || 0, scoreB: d.scoreB || 0,
+          skinW: pW ? pW.skin : "classic", skinB: pB ? pB.skin : "classic",
+          count: players.length, logs: d.logs || [], ended: false
         };
+        showGame(); resetTimer(); renderGame();
+      });
+    }
 
-        function createInitialBoard() {
-            return [
-                ['r','n','b','q','k','b','n','r'],
-                ['p','p','p','p','p','p','p','p'],
-                ['','','','','','','',''],
-                ['','','','','','','',''],
-                ['','','','','','','',''],
-                ['','','','','','','',''],
-                ['P','P','P','P','P','P','P','P'],
-                ['R','N','B','Q','K','B','N','R']
-            ];
+    function cleanupRoom() { clearInterval(timer); if (roomRef) { roomRef.off(); roomRef = null; } roomCode = null; }
+    function showGame() { document.getElementById("lobbyScreen").classList.add("hidden"); document.getElementById("gameScreen").classList.remove("hidden"); }
+    function leaveGame() { cleanupRoom(); game = null; sel = null; moves = []; document.getElementById("gameScreen").classList.add("hidden"); document.getElementById("lobbyScreen").classList.remove("hidden"); renderHud(); }
+
+    function resetTimer() {
+      clearInterval(timer);
+      if (!game || game.limit == null) { document.getElementById("gameTimer").textContent = "제한없음"; return; }
+      let rem = game.limit;
+      const draw = () => { document.getElementById("gameTimer").textContent = `${rem}초`; };
+      draw();
+      timer = setInterval(() => {
+        rem -= 1; draw();
+        if (rem <= 0) { clearInterval(timer); finishRound(game.turn === "w" ? "b" : "w", "시간 초과"); }
+      }, 1000);
+    }
+
+    function renderGame() {
+      if (!game) return;
+      const conflict = game.skinW === game.skinB;
+      const boardEl = document.getElementById("board");
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const sq = document.createElement("div");
+        const light = (r + c) % 2 === 0;
+        sq.className = "sq " + (conflict ? (light ? "fallback-light" : "fallback-dark") : (light ? "neon-light" : "neon-dark"));
+        if (sel && sel[0] === r && sel[1] === c) sq.classList.add("sel");
+        if (moves.some(([mr, mc]) => mr === r && mc === c)) sq.classList.add("move");
+        const p = game.board[r][c];
+        if (p) {
+          const sp = document.createElement("span");
+          const skinId = conflict ? "classic" : (p[0] === "w" ? game.skinW : game.skinB);
+          const sObj = SKINS.find(x => x.id === skinId) || SKINS[0];
+          sp.className = "piece-preview " + (p[0] === "w" ? sObj.w : sObj.b);
+          sp.textContent = GLYPHS[p];
+          sq.appendChild(sp);
         }
-        function isWhite(p) { return p && p === p.toUpperCase(); }
-        function pieceColor(p) { return !p ? null : (isWhite(p) ? 'w' : 'b'); }
+        sq.onclick = () => onSq(r, c);
+        boardEl.appendChild(sq);
+      }
+      document.getElementById("gameTitle").textContent = game.mode === "ai" ? `AI (${game.diff})` : `방 ${game.code}`;
+      document.getElementById("gameScore").textContent = `${game.scoreW} : ${game.scoreB} (목표 ${game.target})`;
+      document.getElementById("turnText").textContent = game.turn === "w" ? "백(W) 차례" : "흑(B) 차례";
+      document.getElementById("statusText").textContent = conflict
+        ? "양쪽 스킨이 같아 이번 판만 기본 흑/백 판으로 전환됐습니다."
+        : (game.turn === game.myColor ? "내 차례입니다." : "상대 차례 대기 중...");
+      document.getElementById("roomMeta").textContent = game.mode === "friend" ? `접속 인원: ${game.count || 1}/2` : "";
+      document.getElementById("moveLog").innerHTML = game.logs.slice(-14).reverse().map(x => `<div>• ${x}</div>`).join("");
+    }
 
-        function applySkinConflictCheck(mySkinId, oppSkinId) {
-            const badge = document.getElementById('skinConflictBadge');
-            if (mySkinId === oppSkinId) {
-                badge.classList.remove('hidden');
-                gameState.sameSkinActive = true;
-                gameState.mySkinObj = PIECE_SKINS.find(s => s.id === 'classic_white');
-                gameState.oppSkinObj = PIECE_SKINS.find(s => s.id === 'classic_black');
-            } else {
-                badge.classList.add('hidden');
-                gameState.sameSkinActive = false;
-                gameState.mySkinObj = getSkinObj(mySkinId);
-                gameState.oppSkinObj = getSkinObj(oppSkinId);
-            }
-        }
+    async function onSq(r, c) {
+      if (!game || game.ended) return;
+      if (game.mode === "friend" && (game.count || 1) < 2) return toast("친구가 아직 입장하지 않았습니다.");
+      if (game.turn !== game.myColor) return;
+      if (sel && moves.some(([mr, mc]) => mr === r && mc === c)) {
+        await movePiece(sel[0], sel[1], r, c);
+        sel = null; moves = [];
+        return;
+      }
+      const p = game.board[r][c];
+      if (p && p[0] === game.myColor) { sel = [r, c]; moves = legal(game.board, r, c); renderGame(); }
+      else { sel = null; moves = []; renderGame(); }
+    }
 
-        function startAiGame() {
-            closeModal();
-            cleanupRoom();
-            gameState.mode = 'ai';
-            gameState.diff = setupConfig.diff;
-            gameState.targetScore = setupConfig.targetScore;
-            gameState.timeLimit = setupConfig.timeLimit;
-            gameState.myScore = 0; gameState.oppScore = 0;
-            gameState.myColor = 'w';
-            applySkinConflictCheck(currentUser.equippedSkin, 'classic_black');
-            const dName = setupConfig.diff === 'easy' ? '쉬움' : setupConfig.diff === 'medium' ? '보통' : '어려움';
-            document.getElementById('gameModeBadge').textContent = `AI 대전 (${dName})`;
-            document.getElementById('gameRoomBadge').classList.add('hidden');
-            document.getElementById('oppName').textContent = `AI (${dName})`;
-            document.getElementById('oppAvatar').textContent = '🤖';
-            document.getElementById('myName').textContent = currentUser.nickname;
-            document.getElementById('myAvatar').textContent = getIconEmoji(currentUser.equippedIcon);
-            document.getElementById('lobbyView').classList.add('hidden');
-            document.getElementById('gameView').classList.remove('hidden');
-            resetRound();
-        }
+    async function movePiece(sr, sc, dr, dc) {
+      const p = game.board[sr][sc];
+      const cap = game.board[dr][dc];
+      game.board[dr][dc] = p[1] === "P" && (dr === 0 || dr === 7) ? p[0] + "Q" : p;
+      game.board[sr][sc] = null;
+      game.logs.push(`${p} (${sr},${sc})→(${dr},${dc})`);
+      beep(cap ? 760 : 500);
+      game.turn = game.turn === "w" ? "b" : "w";
 
-        function startFriendGame(room, amHost) {
-            closeModal();
-            gameState.mode = 'friend';
-            gameState.targetScore = room.targetScore || 3;
-            gameState.timeLimit = room.timeLimit || 0;
-            gameState.myScore = 0; gameState.oppScore = 0;
-            gameState.myColor = amHost ? 'w' : 'b';
-            const opp = amHost ? room.guest : room.host;
-            applySkinConflictCheck(currentUser.equippedSkin, opp.skin);
-            document.getElementById('gameModeBadge').textContent = '친구와 대전 (온라인)';
-            const rb = document.getElementById('gameRoomBadge');
-            rb.textContent = `방 코드: ${room.code}`;
-            rb.classList.remove('hidden');
-            document.getElementById('oppName').textContent = opp.nick;
-            document.getElementById('oppAvatar').textContent = getIconEmoji(opp.icon);
-            document.getElementById('myName').textContent = currentUser.nickname;
-            document.getElementById('myAvatar').textContent = getIconEmoji(currentUser.equippedIcon);
-            document.getElementById('lobbyView').classList.add('hidden');
-            document.getElementById('gameView').classList.remove('hidden');
-            resetRound();
-        }
+      if (cap && cap[1] === "K") return finishRound(p[0], "킹 포획");
+      if (!hasLegal(game.board, game.turn)) return finishRound(inCheck(game.board, game.turn) ? p[0] : "draw", inCheck(game.board, game.turn) ? "체크메이트" : "스테일메이트");
 
-        function resetRound() {
-            gameState.board = createInitialBoard();
-            gameState.turn = 'w';
-            gameState.selected = null;
-            gameState.legalMoves = [];
-            gameState.lastMove = null;
-            gameState.enPassant = null;
-            gameState.castling = { wK: true, wQ: true, bK: true, bQ: true };
-            gameState.capturedByMe = [];
-            gameState.capturedByOpp = [];
-            gameState.history = [];
-            gameState.roundOver = false;
-            gameState.myTime = gameState.timeLimit;
-            gameState.oppTime = gameState.timeLimit;
-            startTurnTimer();
-            renderGame();
-        }
+      if (game.mode === "friend" && roomRef) {
+        await roomRef.update({ board: game.board, turn: game.turn, logs: game.logs });
+      } else {
+        renderGame(); resetTimer();
+        if (game.mode === "ai" && game.turn === "b") setTimeout(aiTurn, 320);
+      }
+    }
 
-        function formatTime(sec) {
-            if (gameState.timeLimit === 0) return '∞';
-            return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-        }
+    function aiTurn() {
+      if (!game || game.ended || game.turn !== "b") return;
+      const list = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (game.board[r][c] && game.board[r][c][0] === "b") {
+        legal(game.board, r, c).forEach(([nr, nc]) => {
+          const cap = game.board[nr][nc];
+          list.push({ r, c, nr, nc, sc: cap ? (VAL[cap[1]] || 1) : 0 });
+        });
+      }
+      if (!list.length) return;
+      list.sort((a, b) => b.sc - a.sc);
+      const pick = game.diff === "easy" ? list[Math.floor(Math.random() * list.length)]
+        : game.diff === "normal" ? list[Math.floor(Math.random() * Math.min(3, list.length))]
+        : list[0];
+      movePiece(pick.r, pick.c, pick.nr, pick.nc);
+    }
 
-        function startTurnTimer() {
-            clearInterval(gameState.timerId);
-            document.getElementById('myTimer').textContent = formatTime(gameState.myTime);
-            document.getElementById('oppTimer').textContent = formatTime(gameState.oppTime);
-            if (gameState.timeLimit === 0) return;
-            gameState.timerId = setInterval(() => {
-                if (gameState.roundOver) return clearInterval(gameState.timerId);
-                if (gameState.turn === gameState.myColor) {
-                    gameState.myTime--;
-                    document.getElementById('myTimer').textContent = formatTime(Math.max(0, gameState.myTime));
-                    if (gameState.myTime <= 0) {
-                        clearInterval(gameState.timerId);
-                        showToast('시간 초과! 라운드 패배.', 'error');
-                        handleRoundEnd(gameState.myColor === 'w' ? 'b' : 'w');
-                    }
-                } else {
-                    gameState.oppTime--;
-                    document.getElementById('oppTimer').textContent = formatTime(Math.max(0, gameState.oppTime));
-                    if (gameState.oppTime <= 0) {
-                        clearInterval(gameState.timerId);
-                        showToast('상대 시간 초과! 라운드 승리!', 'success');
-                        handleRoundEnd(gameState.myColor);
-                    }
-                }
-            }, 1000);
-        }
+    async function resignMatch() {
+      if (!game || game.ended) return;
+      await finishRound(game.myColor === "w" ? "b" : "w", "기권");
+    }
 
-        function renderPieceSpan(p) {
-            const col = pieceColor(p);
-            const skin = col === gameState.myColor ? gameState.mySkinObj : gameState.oppSkinObj;
-            const glyph = PIECE_GLYPHS[p];
-            if (skin.type === 'gradient') {
-                return `<span class="chess-piece skin-text" style="background-image:${skin.gradient};">${glyph}</span>`;
-            }
-            return `<span class="chess-piece" style="color:${skin.color};">${glyph}</span>`;
-        }
+    async function finishRound(winner, reason) {
+      game.ended = true;
+      clearInterval(timer);
+      if (winner === "w") game.scoreW += 1;
+      if (winner === "b") game.scoreB += 1;
 
-        function renderGame() {
-            document.getElementById('scoreDisplay').textContent = `${gameState.myScore} : ${gameState.oppScore}`;
-            document.getElementById('targetScoreDisplay').textContent = `(${gameState.targetScore}점제)`;
-            const myTurn = gameState.turn === gameState.myColor;
-            document.getElementById('myTurnIndicator').textContent = myTurn ? '내 차례' : '대기 중';
-            document.getElementById('myTurnIndicator').className = `text-[11px] ${myTurn ? 'text-emerald-400 font-bold' : 'text-slate-400'}`;
-            document.getElementById('oppTurnIndicator').textContent = !myTurn ? '생각 중...' : '대기 중';
-            document.getElementById('oppTurnIndicator').className = `text-[11px] ${!myTurn ? 'text-amber-400 font-bold' : 'text-slate-400'}`;
+      if (game.scoreW >= game.target || game.scoreB >= game.target) {
+        const won = winner === game.myColor;
+        currentUser.coins += won ? 120 : 30;
+        currentUser.xp += won ? 40 : 15;
+        currentUser.level = Math.floor(currentUser.xp / 100) + 1;
+        await persistUser();
+        toast(`${reason}! 최종 ${game.scoreW}:${game.scoreB} (${won ? "승리 +120C" : "패배 +30C"})`);
+        if (game.mode === "friend" && roomRef) await roomRef.update({ scoreW: game.scoreW, scoreB: game.scoreB, logs: game.logs });
+        setTimeout(leaveGame, 1600);
+        return;
+      }
 
-            const statusEl = document.getElementById('gameStatusText');
-            const inCheck = isKingInCheck(gameState.board, gameState.turn);
-            statusEl.textContent = `${gameState.turn === 'w' ? '백(W)' : '흑(B)'}의 차례입니다.${inCheck ? ' (체크!)' : ''}`;
-            statusEl.className = `text-base font-bold ${inCheck ? 'text-rose-400' : 'text-cyan-300'}`;
-
-            document.getElementById('capturedByMe').innerHTML = gameState.capturedByMe.map(p => `<span>${PIECE_GLYPHS[p]}</span>`).join('');
-            document.getElementById('capturedByOpp').innerHTML = gameState.capturedByOpp.map(p => `<span>${PIECE_GLYPHS[p]}</span>`).join('');
-            document.getElementById('moveHistory').innerHTML = gameState.history.slice(-12).reverse().map(h => `<div>• ${h}</div>`).join('');
-
-            const boardEl = document.getElementById('chessBoard');
-            boardEl.innerHTML = '';
-            const kingPos = inCheck ? findKing(gameState.board, gameState.turn) : null;
-            const lightCls = gameState.sameSkinActive ? 'sq-classic-light' : 'sq-light';
-            const darkCls = gameState.sameSkinActive ? 'sq-classic-dark' : 'sq-dark';
-
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const dr = gameState.myColor === 'w' ? r : 7 - r;
-                    const dc = gameState.myColor === 'w' ? c : 7 - c;
-                    const p = gameState.board[dr][dc];
-                    const sq = document.createElement('div');
-                    let cls = `sq ${(dr + dc) % 2 === 0 ? lightCls : darkCls}`;
-                    if (gameState.selected && gameState.selected.r === dr && gameState.selected.c === dc) cls += ' sq-selected';
-                    if (gameState.lastMove && ((gameState.lastMove.fr === dr && gameState.lastMove.fc === dc) || (gameState.lastMove.tr === dr && gameState.lastMove.tc === dc))) cls += ' sq-last';
-                    if (kingPos && kingPos.r === dr && kingPos.c === dc) cls += ' sq-check';
-                    if (gameState.legalMoves.some(m => m.tr === dr && m.tc === dc)) cls += p ? ' sq-capture' : ' sq-hint';
-                    sq.className = cls;
-                    if (p) sq.innerHTML = renderPieceSpan(p);
-                    sq.onclick = () => onSquareClick(dr, dc);
-                    boardEl.appendChild(sq);
-                }
-            }
-        }
-
-        function onSquareClick(r, c) {
-            if (gameState.roundOver || gameState.turn !== gameState.myColor) return;
-            const p = gameState.board[r][c];
-            if (gameState.selected) {
-                const move = gameState.legalMoves.find(m => m.tr === r && m.tc === c);
-                if (move) {
-                    const fr = gameState.selected.r, fc = gameState.selected.c;
-                    const ts = Date.now();
-                    executeMove(fr, fc, r, c, false, ts);
-                    if (gameState.mode === 'friend') {
-                        if (roomRef) {
-                            try { roomRef.update({ lastMove: { fr, fc, tr: r, tc: c, by: currentUser.id, ts } }); } catch (e) {}
-                        }
-                        if (localChannel) localChannel.postMessage({ type: 'MOVE', code: currentRoomCode, fr, fc, tr: r, tc: c, ts });
-                    }
-                    return;
-                }
-            }
-            if (p && pieceColor(p) === gameState.myColor) {
-                gameState.selected = { r, c };
-                gameState.legalMoves = getLegalMoves(gameState.board, r, c, gameState.enPassant, gameState.castling);
-            } else {
-                gameState.selected = null;
-                gameState.legalMoves = [];
-            }
-            renderGame();
-        }
-
-        function executeMove(fr, fc, tr, tc, fromRemote, ts = Date.now()) {
-            const b = gameState.board;
-            const p = b[fr][fc];
-            if (!p) return;
-            const target = b[tr][tc];
-            const col = pieceColor(p);
-            const pt = p.toLowerCase();
-
-            let captured = target;
-            if (pt === 'p' && gameState.enPassant && tr === gameState.enPassant.r && tc === gameState.enPassant.c && !target) {
-                captured = b[fr][tc];
-                b[fr][tc] = '';
-            }
-            if (captured) {
-                if (col === gameState.myColor) gameState.capturedByMe.push(captured);
-                else gameState.capturedByOpp.push(captured);
-                playSound('capture');
-            } else {
-                playSound('move');
-            }
-
-            b[tr][tc] = p;
-            b[fr][fc] = '';
-
-            if (pt === 'k' && Math.abs(tc - fc) === 2) {
-                if (tc === 6) { b[tr][5] = b[tr][7]; b[tr][7] = ''; }
-                if (tc === 2) { b[tr][3] = b[tr][0]; b[tr][0] = ''; }
-            }
-            if (p === 'K') { gameState.castling.wK = false; gameState.castling.wQ = false; }
-            if (p === 'k') { gameState.castling.bK = false; gameState.castling.bQ = false; }
-            if (fr === 7 && fc === 0) gameState.castling.wQ = false;
-            if (fr === 7 && fc === 7) gameState.castling.wK = false;
-            if (fr === 0 && fc === 0) gameState.castling.bQ = false;
-            if (fr === 0 && fc === 7) gameState.castling.bK = false;
-
-            gameState.enPassant = (pt === 'p' && Math.abs(tr - fr) === 2) ? { r: (fr + tr) / 2, c: fc } : null;
-            if (pt === 'p' && (tr === 0 || tr === 7)) b[tr][tc] = col === 'w' ? 'Q' : 'q';
-
-            const files = 'abcdefgh';
-            gameState.history.push(`${col==='w'?'W':'B'}: ${files[fc]}${8-fr}→${files[tc]}${8-tr}`);
-            gameState.lastMove = { fr, fc, tr, tc, ts };
-            gameState.selected = null;
-            gameState.legalMoves = [];
-            gameState.turn = col === 'w' ? 'b' : 'w';
-            if (gameState.timeLimit > 0) {
-                if (gameState.turn === gameState.myColor) gameState.myTime = gameState.timeLimit;
-                else gameState.oppTime = gameState.timeLimit;
-            }
-            renderGame();
-
-            const nextMoves = getAllLegalMoves(gameState.board, gameState.turn, gameState.enPassant, gameState.castling);
-            const inCheck = isKingInCheck(gameState.board, gameState.turn);
-            if (nextMoves.length === 0) {
-                if (inCheck) {
-                    showToast('체크메이트!', 'gold');
-                    handleRoundEnd(col);
-                } else {
-                    showToast('스테일메이트! 무승부로 재시작합니다.', 'info');
-                    setTimeout(resetRound, 1500);
-                }
-                return;
-            }
-            if (inCheck) playSound('check');
-            if (gameState.mode === 'ai' && gameState.turn !== gameState.myColor && !gameState.roundOver) {
-                setTimeout(makeAiMove, 450);
-            }
-        }
-
-        function handleRoundEnd(winnerColor) {
-            gameState.roundOver = true;
-            clearInterval(gameState.timerId);
-            const iWon = winnerColor === gameState.myColor;
-            if (iWon) {
-                gameState.myScore++;
-                currentUser.coins += 100;
-                currentUser.exp += 50;
-                while (currentUser.exp >= currentUser.level * 100) {
-                    currentUser.exp -= currentUser.level * 100;
-                    currentUser.level++;
-                    showToast(`레벨 업! Lv.${currentUser.level} 달성!`, 'gold');
-                }
-                saveCurrentUser(); updateLobbyUI(); playSound('win');
-            } else {
-                gameState.oppScore++;
-            }
-
-            if (gameState.myScore >= gameState.targetScore || gameState.oppScore >= gameState.targetScore) {
-                openModal(`
-                    <div class="text-center py-4 space-y-4">
-                        <div class="text-6xl">${iWon ? '🏆' : '💔'}</div>
-                        <h3 class="text-2xl font-bold text-white">${iWon ? '최종 승리!' : '아쉬운 패배'}</h3>
-                        <p class="text-amber-400 font-bold text-lg">최종 스코어 ${gameState.myScore} : ${gameState.oppScore}</p>
-                        ${iWon ? '<p class="text-sm text-emerald-300">+100 코인, +50 EXP 획득!</p>' : ''}
-                        <button type="button" onclick="closeModal(); cleanupRoom(); enterLobby();" class="btn-gold w-full py-3 rounded-xl">로비로 돌아가기</button>
-                    </div>
-                `);
-            } else {
-                showToast(iWon ? '라운드 승리! (+100 코인, +50 EXP)' : '라운드 패배! 다음 라운드 시작', iWon ? 'success' : 'error');
-                setTimeout(resetRound, 1400);
-            }
-        }
-
-        function resignOrLeave() {
-            clearInterval(gameState.timerId);
-            if (gameState.mode === 'friend' && currentRoomCode) {
-                if (roomRef) { try { roomRef.update({ resignedBy: currentUser.id }); } catch (e) {} }
-                if (localChannel) localChannel.postMessage({ type: 'RESIGN', code: currentRoomCode });
-                const rooms = getLocalRooms();
-                delete rooms[currentRoomCode];
-                setLocalRooms(rooms);
-                currentRoomCode = null;
-            }
-            cleanupRoom();
-            enterLobby();
-        }
-
-        /* ==================== LEGAL MOVES & AI ==================== */
-        function findKing(board, col) {
-            const k = col === 'w' ? 'K' : 'k';
-            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === k) return { r, c };
-            return null;
-        }
-        function cloneBoard(b) { return b.map(row => row.slice()); }
-
-        function getPseudoMoves(b, r, c, enPassant, castling, ignoreCastle = false) {
-            const p = b[r][c];
-            if (!p) return [];
-            const col = pieceColor(p), opp = col === 'w' ? 'b' : 'w', pt = p.toLowerCase();
-            const moves = [];
-            const add = (tr, tc) => {
-                if (tr < 0 || tr > 7 || tc < 0 || tc > 7) return;
-                if (pieceColor(b[tr][tc]) !== col) moves.push({ fr: r, fc: c, tr, tc });
-            };
-            if (pt === 'p') {
-                const dir = col === 'w' ? -1 : 1, startR = col === 'w' ? 6 : 1;
-                if (r + dir >= 0 && r + dir <= 7 && !b[r + dir][c]) {
-                    moves.push({ fr: r, fc: c, tr: r + dir, tc: c });
-                    if (r === startR && !b[r + 2 * dir][c]) moves.push({ fr: r, fc: c, tr: r + 2 * dir, tc: c });
-                }
-                for (const dc of [-1, 1]) {
-                    const nr = r + dir, nc = c + dc;
-                    if (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7) {
-                        if (pieceColor(b[nr][nc]) === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-                        if (enPassant && enPassant.r === nr && enPassant.c === nc) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-                    }
-                }
-            } else if (pt === 'n') {
-                for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r + dr, c + dc);
-            } else if (pt === 'b' || pt === 'r' || pt === 'q') {
-                const dirs = [];
-                if (pt !== 'r') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-                if (pt !== 'b') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-                for (const [dr, dc] of dirs) {
-                    let nr = r + dr, nc = c + dc;
-                    while (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7) {
-                        if (!b[nr][nc]) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
-                        else { if (pieceColor(b[nr][nc]) === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc }); break; }
-                        nr += dr; nc += dc;
-                    }
-                }
-            } else if (pt === 'k') {
-                for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r + dr, c + dc);
-                if (!ignoreCastle && castling) {
-                    if (col === 'w' && r === 7 && c === 4 && !isKingInCheck(b, 'w')) {
-                        if (castling.wK && !b[7][5] && !b[7][6] && !isSquareAttacked(b, 7, 5, 'b') && !isSquareAttacked(b, 7, 6, 'b')) moves.push({ fr: 7, fc: 4, tr: 7, tc: 6 });
-                        if (castling.wQ && !b[7][3] && !b[7][2] && !b[7][1] && !isSquareAttacked(b, 7, 3, 'b') && !isSquareAttacked(b, 7, 2, 'b')) moves.push({ fr: 7, fc: 4, tr: 7, tc: 2 });
-                    }
-                    if (col === 'b' && r === 0 && c === 4 && !isKingInCheck(b, 'b')) {
-                        if (castling.bK && !b[0][5] && !b[0][6] && !isSquareAttacked(b, 0, 5, 'w') && !isSquareAttacked(b, 0, 6, 'w')) moves.push({ fr: 0, fc: 4, tr: 0, tc: 6 });
-                        if (castling.bQ && !b[0][3] && !b[0][2] && !b[0][1] && !isSquareAttacked(b, 0, 3, 'w') && !isSquareAttacked(b, 0, 2, 'w')) moves.push({ fr: 0, fc: 4, tr: 0, tc: 2 });
-                    }
-                }
-            }
-            return moves;
-        }
-        function isSquareAttacked(b, r, c, byColor) {
-            for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-                if (pieceColor(b[i][j]) === byColor) {
-                    if (getPseudoMoves(b, i, j, null, null, true).some(m => m.tr === r && m.tc === c)) return true;
-                }
-            }
-            return false;
-        }
-        function isKingInCheck(b, col) {
-            const k = findKing(b, col);
-            return k ? isSquareAttacked(b, k.r, k.c, col === 'w' ? 'b' : 'w') : false;
-        }
-        function getLegalMoves(b, r, c, enPassant, castling) {
-            const col = pieceColor(b[r][c]);
-            return getPseudoMoves(b, r, c, enPassant, castling).filter(m => {
-                const nb = cloneBoard(b);
-                nb[m.tr][m.tc] = nb[m.fr][m.fc];
-                nb[m.fr][m.fc] = '';
-                return !isKingInCheck(nb, col);
-            });
-        }
-        function getAllLegalMoves(b, col, enPassant, castling) {
-            let res = [];
-            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-                if (pieceColor(b[r][c]) === col) res = res.concat(getLegalMoves(b, r, c, enPassant, castling));
-            }
-            return res;
-        }
-        function evaluateBoard(b) {
-            let score = 0;
-            for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-                const p = b[r][c];
-                if (!p) continue;
-                const val = PIECE_VALUES[p.toLowerCase()] || 0;
-                score += isWhite(p) ? -val : val;
-            }
-            return score;
-        }
-        function makeAiMove() {
-            const moves = getAllLegalMoves(gameState.board, 'b', gameState.enPassant, gameState.castling);
-            if (!moves.length) return;
-            let chosen = moves[Math.floor(Math.random() * moves.length)];
-            if (gameState.diff === 'medium') {
-                let best = -999999;
-                for (const m of moves) {
-                    const nb = cloneBoard(gameState.board);
-                    nb[m.tr][m.tc] = nb[m.fr][m.fc]; nb[m.fr][m.fc] = '';
-                    const val = evaluateBoard(nb) + Math.random() * 15;
-                    if (val > best) { best = val; chosen = m; }
-                }
-            } else if (gameState.diff === 'hard') {
-                let best = -999999;
-                for (const m of moves) {
-                    const nb = cloneBoard(gameState.board);
-                    nb[m.tr][m.tc] = nb[m.fr][m.fc]; nb[m.fr][m.fc] = '';
-                    const oppMoves = getAllLegalMoves(nb, 'w', null, null);
-                    let worst = 999999;
-                    for (const om of oppMoves) {
-                        const nb2 = cloneBoard(nb);
-                        nb2[om.tr][om.tc] = nb2[om.fr][om.fc]; nb2[om.fr][om.fc] = '';
-                        const v = evaluateBoard(nb2);
-                        if (v < worst) worst = v;
-                    }
-                    const score = (oppMoves.length ? worst : 99999) + Math.random() * 5;
-                    if (score > best) { best = score; chosen = m; }
-                }
-            }
-            executeMove(chosen.fr, chosen.fc, chosen.tr, chosen.tc, false);
-        }
-    </script>
+      toast(`${reason}! 다음 라운드 (${game.scoreW}:${game.scoreB})`);
+      game.board = initBoard(); game.turn = "w"; game.ended = false;
+      if (game.mode === "friend" && roomRef) {
+        await roomRef.update({ board: game.board, turn: "w", scoreW: game.scoreW, scoreB: game.scoreB, logs: game.logs });
+      } else { resetTimer(); renderGame(); }
+    }
+  </script>
 </body>
 </html>
