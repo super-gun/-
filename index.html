@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-dark: #09090d;
@@ -17,7 +17,7 @@
     }
     * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      font-family: 'Noto Sans KR', sans-serif;
       background: radial-gradient(circle at 20% 20%, #1a1033 0%, #09090d 50%, #0b192c 100%);
       color: #f8fafc;
       min-height: 100vh;
@@ -76,8 +76,8 @@
     /* Locked 8x8 board geometry */
     .chess-board {
       display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      grid-template-rows: repeat(8, minmax(0, 1fr));
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
       aspect-ratio: 1 / 1;
       width: 100%;
       max-width: 560px;
@@ -133,6 +133,9 @@
     .sq:hover .chess-piece { transform: scale(1.08); }
     .skin-text { -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; }
     .modal-backdrop { background: rgba(5, 7, 15, 0.78); backdrop-filter: blur(8px); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 99px; }
   </style>
 </head>
 <body class="flex flex-col">
@@ -148,7 +151,7 @@
       </h1>
       <p class="text-slate-400 text-sm mb-2">다크 럭셔리 온라인 전략 체스</p>
       <div id="dbStatusText" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 mb-6">
-        ● DB 연결 확인 중...
+        ● DB 연결 확인 중... (royale-chess-9642f)
       </div>
 
       <div id="authMenuButtons" class="flex flex-col gap-3">
@@ -334,7 +337,7 @@
   </div>
 
   <script>
-    // Web Audio API SFX
+    /* ==================== 1. Web Audio API SFX ==================== */
     let audioCtx = null;
     function playSound(type) {
       try {
@@ -342,28 +345,44 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
         const now = audioCtx.currentTime;
+
         if (type === 'move') {
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
-          gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
           osc.start(now); osc.stop(now + 0.09);
         } else if (type === 'capture') {
-          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(70, now + 0.14);
-          gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(70, now + 0.14);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
           osc.start(now); osc.stop(now + 0.15);
         } else if (type === 'check') {
-          osc.type = 'sine'; osc.frequency.setValueAtTime(660, now); osc.frequency.setValueAtTime(880, now + 0.08);
-          gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
           osc.start(now); osc.stop(now + 0.25);
         } else if (type === 'win' || type === 'buy') {
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.setValueAtTime(659.25, now + 0.1); osc.frequency.setValueAtTime(783.99, now + 0.2);
-          gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
           osc.start(now); osc.stop(now + 0.36);
         }
       } catch (_) {}
     }
 
+    /* ==================== 2. Store Data ==================== */
     const PIECE_SKINS = [
       { id: 'classic_white', name: '화이트', price: 0, type: 'solid', color: '#f8fafc', desc: '클래식 화이트' },
       { id: 'classic_black', name: '블랙', price: 0, type: 'solid', color: '#18181b', desc: '클래식 블랙' },
@@ -377,6 +396,7 @@
       { id: 'royal_gold', name: '로열 골드', price: 600, type: 'gradient', gradient: 'linear-gradient(135deg, #fef08a, #f59e0b, #b45309)', desc: '황실의 황금빛' },
       { id: 'galaxy', name: '갤럭시', price: 700, type: 'gradient', gradient: 'linear-gradient(135deg, #312e81, #7e22ce, #38bdf8)', desc: '은하수 그라데이션' }
     ];
+
     const PROFILE_ICONS = [
       { id: 'default', name: '기본 폰', emoji: '♟️', price: 0 },
       { id: 'crown', name: '황금 왕관', emoji: '👑', price: 150 },
@@ -384,6 +404,7 @@
       { id: 'diamond', name: '다이아', emoji: '💎', price: 300 }
     ];
 
+    /* ==================== 3. Firebase + Safe Fallback ==================== */
     const firebaseConfig = {
       apiKey: "AIzaSyCXO6PCnYPQwteF0VSfqGCCQJQQRTma17I",
       authDomain: "royale-chess-9642f.firebaseapp.com",
@@ -396,27 +417,23 @@
     };
 
     let db = null;
-    let dbOnline = false;
     (() => {
       const badge = document.getElementById('dbStatusText');
       try {
         if (window.firebase && firebase.initializeApp) {
           if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
           db = firebase.database();
-          dbOnline = true;
-          badge.textContent = '● 온라인 DB 연결됨 (폴백 지원)';
+          badge.textContent = '● 온라인 DB 연결됨 (royale-chess-9642f)';
         } else {
           badge.textContent = '● 로컬 모드 (BroadcastChannel)';
         }
       } catch (err) {
         console.warn('Firebase fallback:', err);
         db = null;
-        dbOnline = false;
         badge.textContent = '● 로컬 폴백 모드 (안전 작동)';
       }
     })();
 
-    // Same-browser tab sync channel for friend rooms
     const ROOMS_STORAGE_KEY = 'royale_chess_rooms_v1';
     let roomChannel = null;
     try {
@@ -430,7 +447,7 @@
       try { localStorage.setItem(ROOMS_STORAGE_KEY, JSON.stringify(rooms)); } catch (_) {}
     }
 
-    // Ambient floating chess pieces
+    /* Ambient floating chess particles */
     (() => {
       const wrap = document.getElementById('bgParticles');
       const glyphs = ['♔', '♕', '♖', '♗', '♘', '♙'];
@@ -446,8 +463,16 @@
       }
     })();
 
-    let currentUser = null, isGuest = false, activeRoomRef = null, roomListener = null, localRoomPollId = null;
-    let currentRoomCode = null, isHost = false, lastHandledMoveTs = 0, roomStarted = false;
+    /* ==================== 4. Global State & Auth ==================== */
+    let currentUser = null;
+    let isGuest = false;
+    let activeRoomRef = null;
+    let roomListener = null;
+    let localRoomPollId = null;
+    let currentRoomCode = null;
+    let isHost = false;
+    let lastHandledMoveTs = 0;
+    let roomStarted = false;
     let setupConfig = { diff: 'medium', targetScore: 3, timeLimit: 60 };
 
     function saveLocalUser(u) { try { localStorage.setItem('rc_user_' + u.id, JSON.stringify(u)); } catch (_) {} }
@@ -543,7 +568,8 @@
       if (activeRoomRef && roomListener) {
         try { activeRoomRef.off('value', roomListener); } catch (_) {}
       }
-      activeRoomRef = null; roomListener = null;
+      activeRoomRef = null;
+      roomListener = null;
       if (localRoomPollId) { clearInterval(localRoomPollId); localRoomPollId = null; }
       roomStarted = false;
     }
@@ -551,7 +577,8 @@
     function handleLogout() {
       clearInterval(gameState.timerId);
       detachRoomListener();
-      currentUser = null; isGuest = false;
+      currentUser = null;
+      isGuest = false;
       document.getElementById('lobbyView').classList.add('hidden');
       document.getElementById('gameView').classList.add('hidden');
       document.getElementById('authView').classList.remove('hidden');
@@ -579,8 +606,14 @@
       updateLobbyUI();
     }
 
-    function openModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('modalOverlay').classList.remove('hidden'); }
-    function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+    /* ==================== 5. Modals ==================== */
+    function openModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
 
     function copyTextFallback(text) {
       try {
@@ -600,7 +633,8 @@
 
     function openProfileModal() {
       const iconGrid = currentUser.ownedIcons.map(id => {
-        const ic = PROFILE_ICONS.find(i => i.id === id); if (!ic) return '';
+        const ic = PROFILE_ICONS.find(i => i.id === id);
+        if (!ic) return '';
         const active = currentUser.equippedIcon === id;
         return `<button type="button" onclick="equipIcon('${id}')" class="p-3 rounded-xl border text-2xl flex flex-col items-center gap-1 ${active ? 'bg-amber-500/20 border-amber-400' : 'bg-slate-800/80 border-slate-700'}"><span>${ic.emoji}</span><span class="text-[10px] text-slate-300">${ic.name}</span></button>`;
       }).join('');
@@ -613,15 +647,31 @@
       `);
     }
     function equipIcon(id) { currentUser.equippedIcon = id; saveCurrentUser(); updateLobbyUI(); openProfileModal(); }
-    function saveNickname() { const v = document.getElementById('editNick').value.trim(); if (!v) return; currentUser.nickname = v; saveCurrentUser(); updateLobbyUI(); showToast('닉네임이 변경되었습니다.', 'success'); }
-    function showEventModal() { openModal(`<div class="text-center py-4"><div class="text-5xl mb-3">🎁</div><h3 class="text-xl font-bold text-white mb-2">이벤트</h3><p class="text-slate-300 mb-6">아직은 이벤트가 없어요</p><button type="button" onclick="closeModal()" class="btn-gold px-8 py-2.5 rounded-xl">닫기</button></div>`); }
-    function openCodeModal() { openModal(`<div class="flex justify-between items-center mb-4"><h3 class="text-xl font-bold text-white">코드 입력</h3><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button></div><div class="flex gap-2"><input id="promoCodeInput" type="text" placeholder="코드 입력" class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white" /><button type="button" onclick="submitPromoCode()" class="btn-neon px-5 py-3 rounded-xl text-sm">확인</button></div>`); }
+    function saveNickname() {
+      const v = document.getElementById('editNick').value.trim();
+      if (!v) return;
+      currentUser.nickname = v;
+      saveCurrentUser();
+      updateLobbyUI();
+      showToast('닉네임이 변경되었습니다.', 'success');
+    }
+    function showEventModal() {
+      openModal(`<div class="text-center py-4"><div class="text-5xl mb-3">🎁</div><h3 class="text-xl font-bold text-white mb-2">이벤트</h3><p class="text-slate-300 mb-6">아직은 이벤트가 없어요</p><button type="button" onclick="closeModal()" class="btn-gold px-8 py-2.5 rounded-xl">닫기</button></div>`);
+    }
+    function openCodeModal() {
+      openModal(`<div class="flex justify-between items-center mb-4"><h3 class="text-xl font-bold text-white">코드 입력</h3><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button></div><div class="flex gap-2"><input id="promoCodeInput" type="text" placeholder="코드 입력" class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white" /><button type="button" onclick="submitPromoCode()" class="btn-neon px-5 py-3 rounded-xl text-sm">확인</button></div>`);
+    }
     function submitPromoCode() {
       if (document.getElementById('promoCodeInput').value.trim() === 'Master') {
         currentUser.ownedSkins = PIECE_SKINS.map(s => s.id);
         currentUser.ownedIcons = PROFILE_ICONS.map(i => i.id);
-        saveCurrentUser(); playSound('win'); showToast('모든 스킨과 아이콘이 잠금 해제되었습니다!', 'gold'); closeModal();
-      } else showToast('유효하지 않은 코드입니다.', 'error');
+        saveCurrentUser();
+        playSound('win');
+        showToast('모든 스킨과 아이콘이 잠금 해제되었습니다!', 'gold');
+        closeModal();
+      } else {
+        showToast('유효하지 않은 코드입니다.', 'error');
+      }
     }
 
     let storeTab = 'skins';
@@ -643,20 +693,43 @@
     function buyIcon(id) { const ic = PROFILE_ICONS.find(x=>x.id===id); if (currentUser.coins < ic.price) return showToast('코인이 부족합니다.', 'error'); currentUser.coins -= ic.price; currentUser.ownedIcons.push(id); currentUser.equippedIcon = id; saveCurrentUser(); updateLobbyUI(); playSound('buy'); openStoreModal('icons'); }
     function equipStoreIcon(id) { currentUser.equippedIcon = id; saveCurrentUser(); updateLobbyUI(); openStoreModal('icons'); }
 
+    /* ==================== 6. AI Setup & Friend Match Flow ==================== */
+    const TIME_OPTIONS = [
+      { v: 15, l: '15초' },
+      { v: 30, l: '30초' },
+      { v: 60, l: '1분' },
+      { v: 180, l: '3분' },
+      { v: 300, l: '5분' },
+      { v: 0, l: '무제한' }
+    ];
+
     function openAiSetupModal() {
-      const times = [{v:15,l:'15초'},{v:30,l:'30초'},{v:60,l:'1분'},{v:180,l:'3분'},{v:0,l:'무제한'}];
       openModal(`
         <div class="flex justify-between items-center mb-5"><h3 class="text-xl font-bold text-white">🤖 AI와 대전 설정</h3><button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">✕</button></div>
         <div class="space-y-5">
-          <div><label class="text-xs text-slate-400 block mb-2">난이도</label><div class="grid grid-cols-3 gap-2">${['easy','medium','hard'].map(d=>`<button type="button" onclick="setupConfig.diff='${d}';openAiSetupModal()" class="py-2.5 rounded-xl text-sm font-bold border ${setupConfig.diff===d?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-800 border-slate-700'}">${d==='easy'?'쉬움':d==='medium'?'보통':'어려움'}</button>`).join('')}</div></div>
-          <div><label class="text-xs text-slate-400 block mb-2">점수제 (최대 5점)</label><div class="grid grid-cols-5 gap-2">${[1,2,3,4,5].map(n=>`<button type="button" onclick="setupConfig.targetScore=${n};openAiSetupModal()" class="py-2 rounded-xl text-sm font-bold border ${setupConfig.targetScore===n?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-800 border-slate-700'}">${n}점</button>`).join('')}</div></div>
-          <div><label class="text-xs text-slate-400 block mb-2">턴 제한시간</label><div class="grid grid-cols-5 gap-2">${times.map(t=>`<button type="button" onclick="setupConfig.timeLimit=${t.v};openAiSetupModal()" class="py-2 rounded-xl text-xs font-bold border ${setupConfig.timeLimit===t.v?'bg-cyan-500/20 border-cyan-400 text-cyan-300':'bg-slate-800 border-slate-700'}">${t.l}</button>`).join('')}</div></div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-2">난이도</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${['easy','medium','hard'].map(d => `<button type="button" onclick="setupConfig.diff='${d}';openAiSetupModal()" class="py-2.5 rounded-xl text-sm font-bold border ${setupConfig.diff===d?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-800 border-slate-700'}">${d==='easy'?'쉬움':d==='medium'?'보통':'어려움'}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-2">점수제 (최대 5점)</label>
+            <div class="grid grid-cols-5 gap-2">
+              ${[1,2,3,4,5].map(n => `<button type="button" onclick="setupConfig.targetScore=${n};openAiSetupModal()" class="py-2 rounded-xl text-sm font-bold border ${setupConfig.targetScore===n?'bg-amber-500/20 border-amber-400 text-amber-300':'bg-slate-800 border-slate-700'}">${n}점</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-2">한 턴당 제한시간</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${TIME_OPTIONS.map(t => `<button type="button" onclick="setupConfig.timeLimit=${t.v};openAiSetupModal()" class="py-2 rounded-xl text-xs font-bold border ${setupConfig.timeLimit===t.v?'bg-cyan-500/20 border-cyan-400 text-cyan-300':'bg-slate-800 border-slate-700'}">${t.l}</button>`).join('')}
+            </div>
+          </div>
           <button type="button" onclick="startAiGame()" class="btn-gold w-full py-3.5 rounded-xl text-base">게임 시작</button>
         </div>
       `);
     }
 
-    // Friend Match flow (always works via Firebase + local fallback)
     function openFriendMenuModal() {
       openModal(`
         <div class="flex justify-between items-center mb-5">
@@ -667,12 +740,11 @@
           <button type="button" onclick="openCreateRoomModal()" class="btn-gold py-4 rounded-2xl text-base">방 만들기</button>
           <button type="button" onclick="openJoinRoomModal()" class="btn-neon py-4 rounded-2xl text-base">방 들어가기</button>
         </div>
-        <p class="text-[11px] text-slate-400 text-center mt-4">※ Firebase 실시간 서버가 연결되지 않아도 로컬 방 코드로 테스트할 수 있습니다.</p>
+        <p class="text-[11px] text-slate-400 text-center mt-4">※ Firebase 실시간 서버 연결이 불안정해도 로컬 방 코드로 안전하게 작동합니다.</p>
       `);
     }
 
     function openCreateRoomModal() {
-      const times = [{v:15,l:'15초'},{v:30,l:'30초'},{v:60,l:'1분'},{v:180,l:'3분'},{v:0,l:'무제한'}];
       openModal(`
         <div class="flex justify-between items-center mb-5">
           <h3 class="text-xl font-bold text-white">방 만들기 설정</h3>
@@ -686,9 +758,9 @@
             </div>
           </div>
           <div>
-            <label class="text-xs text-slate-400 block mb-2">턴 제한시간</label>
-            <div class="grid grid-cols-5 gap-2">
-              ${times.map(t => `<button type="button" onclick="setupConfig.timeLimit=${t.v};openCreateRoomModal()" class="py-2 rounded-xl text-xs font-bold border ${setupConfig.timeLimit===t.v?'bg-cyan-500/20 border-cyan-400 text-cyan-300':'bg-slate-800 border-slate-700'}">${t.l}</button>`).join('')}
+            <label class="text-xs text-slate-400 block mb-2">한 턴당 제한시간</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${TIME_OPTIONS.map(t => `<button type="button" onclick="setupConfig.timeLimit=${t.v};openCreateRoomModal()" class="py-2 rounded-xl text-xs font-bold border ${setupConfig.timeLimit===t.v?'bg-cyan-500/20 border-cyan-400 text-cyan-300':'bg-slate-800 border-slate-700'}">${t.l}</button>`).join('')}
             </div>
           </div>
           <button type="button" onclick="createFriendRoom()" class="btn-gold w-full py-3.5 rounded-xl text-base">방 생성</button>
@@ -698,7 +770,7 @@
 
     async function createFriendRoom() {
       if (!currentUser) loginAsGuest();
-      const len = 4 + Math.floor(Math.random() * 5); // 4-8 digit code
+      const len = 4 + Math.floor(Math.random() * 5); // 4-8 digit numeric code
       let code = '';
       for (let i = 0; i < len; i++) code += Math.floor(Math.random() * 10);
       currentRoomCode = code;
@@ -714,8 +786,8 @@
             skin: currentUser.equippedSkin
           }
         },
-        targetScore: setupConfig.targetScore,
-        timeLimit: setupConfig.timeLimit,
+        targetScore: Number(setupConfig.targetScore) || 3,
+        timeLimit: Number(setupConfig.timeLimit) || 0,
         status: 'waiting',
         lastMove: null,
         resignedBy: null,
@@ -735,7 +807,8 @@
             new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1800))
           ]);
           usedCloud = true;
-        } catch (_) {
+        } catch (err) {
+          console.warn('ROOM_CREATE_ERR:', err);
           usedCloud = false;
         }
       }
@@ -804,8 +877,7 @@
       if (!room) return showToast('존재하지 않는 방 코드입니다.', 'error');
 
       const players = room.players || {};
-      const ids = Object.keys(players);
-      if (!players[currentUser.id] && ids.length >= 2) {
+      if (!players[currentUser.id] && Object.keys(players).length >= 2) {
         return showToast('이미 2명이 차있어 들어갈 수 없습니다.', 'error');
       }
 
@@ -882,170 +954,500 @@
       }
     }
 
-    // Chess engine
-    const PIECE_GLYPHS = { K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟' };
-    const PIECE_VALUES = { p:100,n:320,b:330,r:500,q:900,k:20000 };
-    let gameState = { mode:'ai', diff:'medium', board:[], turn:'w', myColor:'w', selected:null, legalMoves:[], lastMove:null, enPassant:null, castling:{wK:true,wQ:true,bK:true,bQ:true}, targetScore:3, myScore:0, oppScore:0, timeLimit:0, myTime:0, oppTime:0, timerId:null, capturedByMe:[], capturedByOpp:[], history:[], mySkinObj:null, oppSkinObj:null, roundOver:false };
-    const createInitialBoard = () => [['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']];
+    /* ==================== 7. Traditional Chess Engine ==================== */
+    const PIECE_GLYPHS = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+    const PIECE_VALUES = { p:100, n:320, b:330, r:500, q:900, k:20000 };
+    const CENTER_BONUS = [
+      [ 0,  0,  0,  0,  0,  0,  0,  0],
+      [ 0,  2,  2,  4,  4,  2,  2,  0],
+      [ 0,  4,  8, 12, 12,  8,  4,  0],
+      [ 0,  4, 10, 18, 18, 10,  4,  0],
+      [ 0,  4, 10, 18, 18, 10,  4,  0],
+      [ 0,  4,  8, 12, 12,  8,  4,  0],
+      [ 0,  2,  2,  4,  4,  2,  2,  0],
+      [ 0,  0,  0,  0,  0,  0,  0,  0]
+    ];
+
+    let gameState = {
+      mode: 'ai', diff: 'medium', board: [], turn: 'w', myColor: 'w',
+      selected: null, legalMoves: [], lastMove: null, enPassant: null,
+      castling: { wK: true, wQ: true, bK: true, bQ: true },
+      targetScore: 3, myScore: 0, oppScore: 0,
+      timeLimit: 0, myTime: 0, oppTime: 0, timerId: null,
+      capturedByMe: [], capturedByOpp: [], history: [],
+      mySkinObj: null, oppSkinObj: null, roundOver: false
+    };
+
+    const createInitialBoard = () => [
+      ['r','n','b','q','k','b','n','r'],
+      ['p','p','p','p','p','p','p','p'],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['P','P','P','P','P','P','P','P'],
+      ['R','N','B','Q','K','B','N','R']
+    ];
     const isWhite = p => p && p === p.toUpperCase();
     const pieceColor = p => !p ? null : (isWhite(p) ? 'w' : 'b');
     const cloneBoard = b => b.map(r => r.slice());
     const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-    function findKing(b, col) { const t = col==='w'?'K':'k'; for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (b[r][c]===t) return {r,c}; return null; }
+
+    function findKing(b, col) {
+      const target = col === 'w' ? 'K' : 'k';
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === target) return { r, c };
+      return null;
+    }
+
     function isSquareAttacked(b, r, c, byCol) {
-      const w = byCol==='w', d = w?1:-1;
-      for (const dc of [-1,1]) if (inBounds(r+d,c+dc) && b[r+d][c+dc]===(w?'P':'p')) return true;
-      for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) if (inBounds(r+dr,c+dc) && b[r+dr][c+dc]===(w?'N':'n')) return true;
-      for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) if ((dr||dc) && inBounds(r+dr,c+dc) && b[r+dr][c+dc]===(w?'K':'k')) return true;
-      for (const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) { let nr=r+dr,nc=c+dc; while (inBounds(nr,nc)) { if (b[nr][nc]) { if ((w?['B','Q']:['b','q']).includes(b[nr][nc])) return true; break; } nr+=dr; nc+=dc; } }
-      for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { let nr=r+dr,nc=c+dc; while (inBounds(nr,nc)) { if (b[nr][nc]) { if ((w?['R','Q']:['r','q']).includes(b[nr][nc])) return true; break; } nr+=dr; nc+=dc; } }
+      const w = byCol === 'w', d = w ? 1 : -1;
+      for (const dc of [-1, 1]) if (inBounds(r + d, c + dc) && b[r + d][c + dc] === (w ? 'P' : 'p')) return true;
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) if (inBounds(r + dr, c + dc) && b[r + dr][c + dc] === (w ? 'N' : 'n')) return true;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && inBounds(r + dr, c + dc) && b[r + dr][c + dc] === (w ? 'K' : 'k')) return true;
+      for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          if (b[nr][nc]) { if ((w ? ['B','Q'] : ['b','q']).includes(b[nr][nc])) return true; break; }
+          nr += dr; nc += dc;
+        }
+      }
+      for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          if (b[nr][nc]) { if ((w ? ['R','Q'] : ['r','q']).includes(b[nr][nc])) return true; break; }
+          nr += dr; nc += dc;
+        }
+      }
       return false;
     }
-    const isKingInCheck = (b, col) => { const kp = findKing(b, col); return kp ? isSquareAttacked(b, kp.r, kp.c, col==='w'?'b':'w') : false; };
+
+    const isKingInCheck = (b, col) => {
+      const kp = findKing(b, col);
+      return kp ? isSquareAttacked(b, kp.r, kp.c, col === 'w' ? 'b' : 'w') : false;
+    };
+
     function getPseudoMoves(b, r, c, ep, cast) {
       const p = b[r][c]; if (!p) return [];
-      const col = pieceColor(p), opp = col==='w'?'b':'w', pt = p.toLowerCase(), moves = [];
-      if (pt==='p') { const d=col==='w'?-1:1, sr=col==='w'?6:1; if (inBounds(r+d,c)&&!b[r+d][c]) { moves.push({fr:r,fc:c,tr:r+d,tc:c}); if (r===sr&&!b[r+2*d][c]) moves.push({fr:r,fc:c,tr:r+2*d,tc:c}); } for (const dc of [-1,1]) { const nr=r+d,nc=c+dc; if (!inBounds(nr,nc)) continue; if (b[nr][nc]&&pieceColor(b[nr][nc])===opp) moves.push({fr:r,fc:c,tr:nr,tc:nc}); else if (ep&&ep.r===nr&&ep.c===nc) moves.push({fr:r,fc:c,tr:nr,tc:nc,enPassant:true}); } }
-      else if (pt==='n') for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) { const nr=r+dr,nc=c+dc; if (inBounds(nr,nc)&&pieceColor(b[nr][nc])!==col) moves.push({fr:r,fc:c,tr:nr,tc:nc}); }
-      else if (pt==='k') { for (let dr=-1;dr<=1;dr++) for (let dc=-1;dc<=1;dc++) if (dr||dc) { const nr=r+dr,nc=c+dc; if (inBounds(nr,nc)&&pieceColor(b[nr][nc])!==col) moves.push({fr:r,fc:c,tr:nr,tc:nc}); } const row=col==='w'?7:0; if (r===row&&c===4&&!isSquareAttacked(b,row,4,opp)) { if (cast[col+'K']&&!b[row][5]&&!b[row][6]&&!isSquareAttacked(b,row,5,opp)&&!isSquareAttacked(b,row,6,opp)) moves.push({fr:r,fc:c,tr:row,tc:6,castle:'K'}); if (cast[col+'Q']&&!b[row][3]&&!b[row][2]&&!b[row][1]&&!isSquareAttacked(b,row,3,opp)&&!isSquareAttacked(b,row,2,opp)) moves.push({fr:r,fc:c,tr:row,tc:2,castle:'Q'}); } }
-      else { const dirs = pt==='b'?[[-1,-1],[-1,1],[1,-1],[1,1]]:pt==='r'?[[-1,0],[1,0],[0,-1],[0,1]]:[[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]; for (const [dr,dc] of dirs) { let nr=r+dr,nc=c+dc; while (inBounds(nr,nc)) { if (!b[nr][nc]) moves.push({fr:r,fc:c,tr:nr,tc:nc}); else { if (pieceColor(b[nr][nc])===opp) moves.push({fr:r,fc:c,tr:nr,tc:nc}); break; } nr+=dr; nc+=dc; } } }
+      const col = pieceColor(p), opp = col === 'w' ? 'b' : 'w', pt = p.toLowerCase(), moves = [];
+      if (pt === 'p') {
+        const d = col === 'w' ? -1 : 1, sr = col === 'w' ? 6 : 1;
+        if (inBounds(r + d, c) && !b[r + d][c]) {
+          moves.push({ fr: r, fc: c, tr: r + d, tc: c });
+          if (r === sr && !b[r + 2 * d][c]) moves.push({ fr: r, fc: c, tr: r + 2 * d, tc: c });
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + d, nc = c + dc;
+          if (!inBounds(nr, nc)) continue;
+          if (b[nr][nc] && pieceColor(b[nr][nc]) === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+          else if (ep && ep.r === nr && ep.c === nc) moves.push({ fr: r, fc: c, tr: nr, tc: nc, enPassant: true });
+        }
+      } else if (pt === 'n') {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && pieceColor(b[nr][nc]) !== col) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+        }
+      } else if (pt === 'k') {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && pieceColor(b[nr][nc]) !== col) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+        }
+        const row = col === 'w' ? 7 : 0;
+        if (r === row && c === 4 && !isSquareAttacked(b, row, 4, opp)) {
+          if (cast[col + 'K'] && !b[row][5] && !b[row][6] && !isSquareAttacked(b, row, 5, opp) && !isSquareAttacked(b, row, 6, opp)) {
+            moves.push({ fr: r, fc: c, tr: row, tc: 6, castle: 'K' });
+          }
+          if (cast[col + 'Q'] && !b[row][3] && !b[row][2] && !b[row][1] && !isSquareAttacked(b, row, 3, opp) && !isSquareAttacked(b, row, 2, opp)) {
+            moves.push({ fr: r, fc: c, tr: row, tc: 2, castle: 'Q' });
+          }
+        }
+      } else {
+        const dirs = pt === 'b' ? [[-1,-1],[-1,1],[1,-1],[1,1]] : pt === 'r' ? [[-1,0],[1,0],[0,-1],[0,1]] : [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!b[nr][nc]) moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+            else { if (pieceColor(b[nr][nc]) === opp) moves.push({ fr: r, fc: c, tr: nr, tc: nc }); break; }
+            nr += dr; nc += dc;
+          }
+        }
+      }
       return moves;
     }
-    const getLegalMoves = (b, r, c, ep, cast) => { const p = b[r][c]; if (!p) return []; const col = pieceColor(p); return getPseudoMoves(b,r,c,ep,cast).filter(m => { const nb=cloneBoard(b); if (m.enPassant) nb[m.fr][m.tc]=''; nb[m.tr][m.tc]=nb[m.fr][m.fc]; nb[m.fr][m.fc]=''; if (m.castle==='K'){nb[m.tr][5]=nb[m.tr][7];nb[m.tr][7]='';} if (m.castle==='Q'){nb[m.tr][3]=nb[m.tr][0];nb[m.tr][0]='';} return !isKingInCheck(nb,col); }); };
-    const getAllLegalMoves = (b, col, ep, cast) => { let res=[]; for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (pieceColor(b[r][c])===col) res=res.concat(getLegalMoves(b,r,c,ep,cast)); return res; };
-    function applySkinConflictCheck(myId, oppId) {
-      const badge = document.getElementById('skinConflictBadge');
-      if (myId === oppId) { badge.classList.remove('hidden'); gameState.mySkinObj = getSkinObj('classic_white'); gameState.oppSkinObj = getSkinObj('classic_black'); }
-      else { badge.classList.add('hidden'); gameState.mySkinObj = getSkinObj(myId); gameState.oppSkinObj = getSkinObj(oppId); }
-    }
-    function startAiGame() {
-      closeModal(); gameState.mode='ai'; gameState.diff=setupConfig.diff; gameState.targetScore=setupConfig.targetScore; gameState.timeLimit=setupConfig.timeLimit; gameState.myScore=0; gameState.oppScore=0; gameState.myColor='w';
-      applySkinConflictCheck(currentUser.equippedSkin, 'classic_black');
-      document.getElementById('gameModeBadge').textContent=`AI 대전 (${setupConfig.diff})`; document.getElementById('gameRoomBadge').classList.add('hidden');
-      document.getElementById('oppName').textContent=`AI (${setupConfig.diff})`; document.getElementById('oppAvatar').textContent='🤖';
-      document.getElementById('myName').textContent=currentUser.nickname; document.getElementById('myAvatar').textContent=getIconEmoji(currentUser.equippedIcon);
-      document.getElementById('lobbyView').classList.add('hidden'); document.getElementById('gameView').classList.remove('hidden'); resetRound();
-    }
-    function startFriendGame(room, amHost) {
-      closeModal(); gameState.mode='friend'; gameState.targetScore=room.targetScore; gameState.timeLimit=room.timeLimit; gameState.myScore=0; gameState.oppScore=0; gameState.myColor=amHost?'w':'b';
-      const opp = amHost ? room.guest : room.host;
-      applySkinConflictCheck(currentUser.equippedSkin, opp ? opp.skin : 'classic_black');
-      document.getElementById('gameModeBadge').textContent='친구와 대전'; const rb=document.getElementById('gameRoomBadge'); rb.textContent=`방 코드: ${room.code}`; rb.classList.remove('hidden');
-      document.getElementById('oppName').textContent=opp ? opp.nick : '상대방'; document.getElementById('oppAvatar').textContent=getIconEmoji(opp ? opp.icon : 'default');
-      document.getElementById('myName').textContent=currentUser.nickname; document.getElementById('myAvatar').textContent=getIconEmoji(currentUser.equippedIcon);
-      document.getElementById('lobbyView').classList.add('hidden'); document.getElementById('gameView').classList.remove('hidden'); resetRound();
-    }
-    function resetRound() { gameState.board=createInitialBoard(); gameState.turn='w'; gameState.selected=null; gameState.legalMoves=[]; gameState.lastMove=null; gameState.enPassant=null; gameState.castling={wK:true,wQ:true,bK:true,bQ:true}; gameState.capturedByMe=[]; gameState.capturedByOpp=[]; gameState.history=[]; gameState.roundOver=false; gameState.myTime=gameState.timeLimit; gameState.oppTime=gameState.timeLimit; startTurnTimer(); renderGame(); }
-    const fmt = s => gameState.timeLimit===0 ? '∞' : `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-    function startTurnTimer() {
-      clearInterval(gameState.timerId); document.getElementById('myTimer').textContent=fmt(gameState.myTime); document.getElementById('oppTimer').textContent=fmt(gameState.oppTime);
-      if (!gameState.timeLimit) return;
-      gameState.timerId = setInterval(() => {
-        if (gameState.roundOver) return clearInterval(gameState.timerId);
-        if (gameState.turn===gameState.myColor) { gameState.myTime--; document.getElementById('myTimer').textContent=fmt(Math.max(0,gameState.myTime)); if (gameState.myTime<=0) handleRoundEnd(gameState.myColor==='w'?'b':'w'); }
-        else { gameState.oppTime--; document.getElementById('oppTimer').textContent=fmt(Math.max(0,gameState.oppTime)); if (gameState.oppTime<=0) handleRoundEnd(gameState.myColor); }
-      }, 1000);
-    }
-    function renderGame() {
-      document.getElementById('scoreDisplay').textContent=`${gameState.myScore} : ${gameState.oppScore}`;
-      document.getElementById('targetScoreDisplay').textContent=`(${gameState.targetScore}점제)`;
-      const inCheck = isKingInCheck(gameState.board, gameState.turn);
-      document.getElementById('gameStatusText').textContent=`${gameState.turn==='w'?'백(W)':'흑(B)'}의 차례입니다.${inCheck?' (체크!)':''}`;
-      document.getElementById('capturedByMe').innerHTML=gameState.capturedByMe.map(p=>`<span>${PIECE_GLYPHS[p]}</span>`).join('');
-      document.getElementById('capturedByOpp').innerHTML=gameState.capturedByOpp.map(p=>`<span>${PIECE_GLYPHS[p]}</span>`).join('');
-      document.getElementById('moveHistory').innerHTML=gameState.history.slice(-12).reverse().map(h=>`<div>• ${h}</div>`).join('');
-      const boardEl=document.getElementById('chessBoard'); boardEl.innerHTML='';
-      const kp=inCheck?findKing(gameState.board,gameState.turn):null;
-      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
-        const dr=gameState.myColor==='w'?r:7-r, dc=gameState.myColor==='w'?c:7-c, p=gameState.board[dr][dc];
-        const sq=document.createElement('div');
-        let cls=`sq ${(dr+dc)%2===0?'sq-light':'sq-dark'}`;
-        if (gameState.selected&&gameState.selected.r===dr&&gameState.selected.c===dc) cls+=' sq-selected';
-        if (gameState.lastMove&&((gameState.lastMove.fr===dr&&gameState.lastMove.fc===dc)||(gameState.lastMove.tr===dr&&gameState.lastMove.tc===dc))) cls+=' sq-last';
-        if (kp&&kp.r===dr&&kp.c===dc) cls+=' sq-check';
-        const hint=gameState.legalMoves.some(m=>m.tr===dr&&m.tc===dc);
-        if (hint) cls+=p?' sq-capture':' sq-hint';
-        sq.className=cls;
-        if (p) {
-          const skin = pieceColor(p)===gameState.myColor ? gameState.mySkinObj : gameState.oppSkinObj;
-          const st = skin.type==='gradient' ? `background-image:${skin.gradient};` : `color:${skin.color};`;
-          sq.innerHTML=`<span class="chess-piece ${skin.type==='gradient'?'skin-text':''}" style="${st}">${PIECE_GLYPHS[p]}</span>`;
+
+    const getLegalMoves = (b, r, c, ep, cast) => {
+      const p = b[r][c]; if (!p) return [];
+      const col = pieceColor(p);
+      return getPseudoMoves(b, r, c, ep, cast).filter(m => {
+        const nb = cloneBoard(b);
+        if (m.enPassant) nb[m.fr][m.tc] = '';
+        nb[m.tr][m.tc] = nb[m.fr][m.fc];
+        nb[m.fr][m.fc] = '';
+        if (m.castle === 'K') { nb[m.tr][5] = nb[m.tr][7]; nb[m.tr][7] = ''; }
+        if (m.castle === 'Q') { nb[m.tr][3] = nb[m.tr][0]; nb[m.tr][0] = ''; }
+        return !isKingInCheck(nb, col);
+      });
+    };
+
+    const getAllLegalMoves = (b, col, ep, cast) => {
+      let res = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (pieceColor(b[r][c]) === col) res = res.concat(getLegalMoves(b, r, c, ep, cast));
+      return res;
+    };
+
+    /* ==================== 8. Upgraded Minimax AI Engine ==================== */
+    function evaluateBoardSmart(b) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (!p) continue;
+          const base = PIECE_VALUES[p.toLowerCase()] || 0;
+          const pos = CENTER_BONUS[r][c];
+          score += isWhite(p) ? -(base + pos) : (base + pos);
         }
-        sq.onclick=()=>onSquareClick(dr,dc); boardEl.appendChild(sq);
+      }
+      return score;
+    }
+
+    function applySimpleMove(b, m) {
+      const nb = cloneBoard(b);
+      const p = nb[m.fr][m.fc];
+      if (m.enPassant) nb[m.fr][m.tc] = '';
+      nb[m.tr][m.tc] = (p.toLowerCase() === 'p' && (m.tr === 0 || m.tr === 7))
+        ? (isWhite(p) ? 'Q' : 'q')
+        : p;
+      nb[m.fr][m.fc] = '';
+      if (m.castle === 'K') { nb[m.tr][5] = nb[m.tr][7]; nb[m.tr][7] = ''; }
+      if (m.castle === 'Q') { nb[m.tr][3] = nb[m.tr][0]; nb[m.tr][0] = ''; }
+      return nb;
+    }
+
+    function minimax(b, depth, alpha, beta, isMaximizing, castling) {
+      if (depth === 0) return evaluateBoardSmart(b);
+      const col = isMaximizing ? 'b' : 'w';
+      const moves = getAllLegalMoves(b, col, null, castling);
+      if (!moves.length) {
+        if (isKingInCheck(b, col)) return isMaximizing ? -99999 - depth : 99999 + depth;
+        return 0;
+      }
+      // Capture move ordering for faster alpha-beta pruning
+      moves.sort((a, z) => (b[z.tr][z.tc] ? 1 : 0) - (b[a.tr][a.tc] ? 1 : 0));
+
+      if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (const m of moves) {
+          const ev = minimax(applySimpleMove(b, m), depth - 1, alpha, beta, false, castling);
+          if (ev > maxEval) maxEval = ev;
+          if (ev > alpha) alpha = ev;
+          if (beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (const m of moves) {
+          const ev = minimax(applySimpleMove(b, m), depth - 1, alpha, beta, true, castling);
+          if (ev < minEval) minEval = ev;
+          if (ev < beta) beta = ev;
+          if (beta <= alpha) break;
+        }
+        return minEval;
       }
     }
+
+    function makeAiMove() {
+      if (!gameState || gameState.roundOver || gameState.turn !== 'b') return;
+      const moves = getAllLegalMoves(gameState.board, 'b', gameState.enPassant, gameState.castling);
+      if (!moves.length) return;
+
+      let chosen = moves[Math.floor(Math.random() * moves.length)];
+      if (gameState.diff === 'easy') {
+        chosen = moves[Math.floor(Math.random() * moves.length)];
+      } else if (gameState.diff === 'medium') {
+        let best = -Infinity;
+        for (const m of moves) {
+          const val = evaluateBoardSmart(applySimpleMove(gameState.board, m)) + Math.random() * 45;
+          if (val > best) { best = val; chosen = m; }
+        }
+      } else {
+        let best = -Infinity;
+        for (const m of moves) {
+          const val = minimax(applySimpleMove(gameState.board, m), 2, -Infinity, Infinity, false, gameState.castling);
+          if (val > best) { best = val; chosen = m; }
+        }
+      }
+      executeMove(chosen.fr, chosen.fc, chosen.tr, chosen.tc, false);
+    }
+
+    /* ==================== 9. Game Flow & Working Timer ==================== */
+    function applySkinConflictCheck(myId, oppId) {
+      const badge = document.getElementById('skinConflictBadge');
+      if (myId === oppId) {
+        badge.classList.remove('hidden');
+        gameState.mySkinObj = getSkinObj('classic_white');
+        gameState.oppSkinObj = getSkinObj('classic_black');
+      } else {
+        badge.classList.add('hidden');
+        gameState.mySkinObj = getSkinObj(myId);
+        gameState.oppSkinObj = getSkinObj(oppId);
+      }
+    }
+
+    function startAiGame() {
+      closeModal();
+      gameState.mode = 'ai';
+      gameState.diff = setupConfig.diff;
+      gameState.targetScore = Number(setupConfig.targetScore) || 3;
+      gameState.timeLimit = Number(setupConfig.timeLimit) || 0;
+      gameState.myScore = 0;
+      gameState.oppScore = 0;
+      gameState.myColor = 'w';
+      applySkinConflictCheck(currentUser.equippedSkin, 'classic_black');
+      const diffLabel = setupConfig.diff === 'easy' ? '쉬움' : setupConfig.diff === 'medium' ? '보통' : '어려움';
+      document.getElementById('gameModeBadge').textContent = `AI 대전 (${diffLabel})`;
+      document.getElementById('gameRoomBadge').classList.add('hidden');
+      document.getElementById('oppName').textContent = `AI (${diffLabel})`;
+      document.getElementById('oppAvatar').textContent = '🤖';
+      document.getElementById('myName').textContent = currentUser.nickname;
+      document.getElementById('myAvatar').textContent = getIconEmoji(currentUser.equippedIcon);
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('gameView').classList.remove('hidden');
+      resetRound();
+    }
+
+    function startFriendGame(room, amHost) {
+      closeModal();
+      gameState.mode = 'friend';
+      gameState.targetScore = Number(room.targetScore) || 3;
+      gameState.timeLimit = Number(room.timeLimit) || 0;
+      gameState.myScore = 0;
+      gameState.oppScore = 0;
+      gameState.myColor = amHost ? 'w' : 'b';
+      const opp = amHost ? room.guest : room.host;
+      applySkinConflictCheck(currentUser.equippedSkin, opp ? opp.skin : 'classic_black');
+      document.getElementById('gameModeBadge').textContent = '친구와 대전';
+      const rb = document.getElementById('gameRoomBadge');
+      rb.textContent = `방 코드: ${room.code}`;
+      rb.classList.remove('hidden');
+      document.getElementById('oppName').textContent = opp ? opp.nick : '상대방';
+      document.getElementById('oppAvatar').textContent = getIconEmoji(opp ? opp.icon : 'default');
+      document.getElementById('myName').textContent = currentUser.nickname;
+      document.getElementById('myAvatar').textContent = getIconEmoji(currentUser.equippedIcon);
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('gameView').classList.remove('hidden');
+      resetRound();
+    }
+
+    function resetRound() {
+      gameState.board = createInitialBoard();
+      gameState.turn = 'w';
+      gameState.selected = null;
+      gameState.legalMoves = [];
+      gameState.lastMove = null;
+      gameState.enPassant = null;
+      gameState.castling = { wK: true, wQ: true, bK: true, bQ: true };
+      gameState.capturedByMe = [];
+      gameState.capturedByOpp = [];
+      gameState.history = [];
+      gameState.roundOver = false;
+      const limit = Number(gameState.timeLimit) || 0;
+      gameState.timeLimit = limit;
+      gameState.myTime = limit;
+      gameState.oppTime = limit;
+      startTurnTimer();
+      renderGame();
+    }
+
+    function fmt(s) {
+      if (!Number(gameState.timeLimit)) return '∞';
+      const sec = Math.max(0, Math.floor(Number(s) || 0));
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function startTurnTimer() {
+      clearInterval(gameState.timerId);
+      const limit = Number(gameState.timeLimit) || 0;
+      document.getElementById('myTimer').textContent = fmt(gameState.myTime);
+      document.getElementById('oppTimer').textContent = fmt(gameState.oppTime);
+      if (limit <= 0) return;
+
+      gameState.timerId = setInterval(() => {
+        if (gameState.roundOver) {
+          clearInterval(gameState.timerId);
+          return;
+        }
+        if (gameState.turn === gameState.myColor) {
+          gameState.myTime = Math.max(0, Number(gameState.myTime) - 1);
+          document.getElementById('myTimer').textContent = fmt(gameState.myTime);
+          if (gameState.myTime <= 0) {
+            clearInterval(gameState.timerId);
+            showToast('시간 초과! 라운드 패배.', 'error');
+            handleRoundEnd(gameState.myColor === 'w' ? 'b' : 'w');
+          }
+        } else {
+          gameState.oppTime = Math.max(0, Number(gameState.oppTime) - 1);
+          document.getElementById('oppTimer').textContent = fmt(gameState.oppTime);
+          if (gameState.oppTime <= 0) {
+            clearInterval(gameState.timerId);
+            showToast('상대 시간 초과! 라운드 승리!', 'success');
+            handleRoundEnd(gameState.myColor);
+          }
+        }
+      }, 1000);
+    }
+
+    function renderGame() {
+      document.getElementById('scoreDisplay').textContent = `${gameState.myScore} : ${gameState.oppScore}`;
+      document.getElementById('targetScoreDisplay').textContent = `(${gameState.targetScore}점제)`;
+      const myTurn = gameState.turn === gameState.myColor;
+      document.getElementById('myTurnIndicator').textContent = myTurn ? '내 차례' : '대기 중';
+      document.getElementById('myTurnIndicator').className = `text-[11px] ${myTurn ? 'text-emerald-400 font-bold' : 'text-slate-400'}`;
+      document.getElementById('oppTurnIndicator').textContent = !myTurn ? '생각 중...' : '대기 중';
+      document.getElementById('oppTurnIndicator').className = `text-[11px] ${!myTurn ? 'text-amber-400 font-bold' : 'text-slate-400'}`;
+
+      const inCheck = isKingInCheck(gameState.board, gameState.turn);
+      document.getElementById('gameStatusText').textContent = `${gameState.turn === 'w' ? '백(W)' : '흑(B)'}의 차례입니다.${inCheck ? ' (체크!)' : ''}`;
+      document.getElementById('capturedByMe').innerHTML = gameState.capturedByMe.map(p => `<span>${PIECE_GLYPHS[p]}</span>`).join('');
+      document.getElementById('capturedByOpp').innerHTML = gameState.capturedByOpp.map(p => `<span>${PIECE_GLYPHS[p]}</span>`).join('');
+      document.getElementById('moveHistory').innerHTML = gameState.history.slice(-12).reverse().map(h => `<div>• ${h}</div>`).join('');
+
+      const boardEl = document.getElementById('chessBoard');
+      boardEl.innerHTML = '';
+      const kp = inCheck ? findKing(gameState.board, gameState.turn) : null;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const dr = gameState.myColor === 'w' ? r : 7 - r;
+          const dc = gameState.myColor === 'w' ? c : 7 - c;
+          const p = gameState.board[dr][dc];
+          const sq = document.createElement('div');
+          let cls = `sq ${(dr + dc) % 2 === 0 ? 'sq-light' : 'sq-dark'}`;
+          if (gameState.selected && gameState.selected.r === dr && gameState.selected.c === dc) cls += ' sq-selected';
+          if (gameState.lastMove && ((gameState.lastMove.fr === dr && gameState.lastMove.fc === dc) || (gameState.lastMove.tr === dr && gameState.lastMove.tc === dc))) cls += ' sq-last';
+          if (kp && kp.r === dr && kp.c === dc) cls += ' sq-check';
+          const hint = gameState.legalMoves.some(m => m.tr === dr && m.tc === dc);
+          if (hint) cls += p ? ' sq-capture' : ' sq-hint';
+          sq.className = cls;
+          if (p) {
+            const skin = pieceColor(p) === gameState.myColor ? gameState.mySkinObj : gameState.oppSkinObj;
+            const st = skin.type === 'gradient' ? `background-image:${skin.gradient};` : `color:${skin.color};`;
+            sq.innerHTML = `<span class="chess-piece ${skin.type === 'gradient' ? 'skin-text' : ''}" style="${st}">${PIECE_GLYPHS[p]}</span>`;
+          }
+          sq.onclick = () => onSquareClick(dr, dc);
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
     function onSquareClick(r, c) {
-      if (gameState.roundOver || gameState.turn!==gameState.myColor) return;
-      const p=gameState.board[r][c];
+      if (gameState.roundOver || gameState.turn !== gameState.myColor) return;
+      const p = gameState.board[r][c];
       if (gameState.selected) {
-        const m=gameState.legalMoves.find(x=>x.tr===r&&x.tc===c);
+        const m = gameState.legalMoves.find(x => x.tr === r && x.tc === c);
         if (m) {
-          const fr=gameState.selected.r, fc=gameState.selected.c;
-          executeMove(fr,fc,r,c,false);
-          if (gameState.mode==='friend'&&currentRoomCode) {
-            const ts=Date.now(); lastHandledMoveTs=ts;
-            const movePayload = { by:currentUser.id, fr, fc, tr:r, tc:c, ts };
+          const fr = gameState.selected.r, fc = gameState.selected.c;
+          executeMove(fr, fc, r, c, false);
+          if (gameState.mode === 'friend' && currentRoomCode) {
+            const ts = Date.now();
+            lastHandledMoveTs = ts;
+            const movePayload = { by: currentUser.id, fr, fc, tr: r, tc: c, ts };
             const rooms = loadLocalRooms();
             if (rooms[currentRoomCode]) { rooms[currentRoomCode].lastMove = movePayload; saveLocalRooms(rooms); }
-            if (roomChannel) roomChannel.postMessage({ type:'ROOM_UPSERT', code:currentRoomCode, room:rooms[currentRoomCode] });
-            if (db) db.ref(`rooms/${currentRoomCode}/lastMove`).set(movePayload).catch(()=>{});
+            if (roomChannel) roomChannel.postMessage({ type: 'ROOM_UPSERT', code: currentRoomCode, room: rooms[currentRoomCode] });
+            if (db) db.ref(`rooms/${currentRoomCode}/lastMove`).set(movePayload).catch(() => {});
           }
           return;
         }
       }
-      if (p&&pieceColor(p)===gameState.myColor) { gameState.selected={r,c}; gameState.legalMoves=getLegalMoves(gameState.board,r,c,gameState.enPassant,gameState.castling); }
-      else { gameState.selected=null; gameState.legalMoves=[]; }
+      if (p && pieceColor(p) === gameState.myColor) {
+        gameState.selected = { r, c };
+        gameState.legalMoves = getLegalMoves(gameState.board, r, c, gameState.enPassant, gameState.castling);
+      } else {
+        gameState.selected = null;
+        gameState.legalMoves = [];
+      }
       renderGame();
     }
+
     function executeMove(fr, fc, tr, tc, fromRemote) {
-      const b=gameState.board, p=b[fr][fc]; if (!p) return;
-      const col=pieceColor(p), pt=p.toLowerCase(), target=b[tr][tc]; let cap=target;
-      if (pt==='p'&&gameState.enPassant&&tr===gameState.enPassant.r&&tc===gameState.enPassant.c&&!target) { cap=b[fr][tc]; b[fr][tc]=''; }
-      if (cap) { if (col===gameState.myColor) gameState.capturedByMe.push(cap); else gameState.capturedByOpp.push(cap); playSound('capture'); } else playSound('move');
-      if (pt==='k'&&Math.abs(tc-fc)===2) { if (tc===6){b[tr][5]=b[tr][7];b[tr][7]='';} if (tc===2){b[tr][3]=b[tr][0];b[tr][0]='';} }
-      b[tr][tc]=p; b[fr][fc]=''; if (pt==='p'&&(tr===0||tr===7)) b[tr][tc]=col==='w'?'Q':'q';
-      gameState.enPassant=(pt==='p'&&Math.abs(tr-fr)===2)?{r:(fr+tr)/2,c:fc}:null;
-      if (pt==='k') { gameState.castling[col+'K']=false; gameState.castling[col+'Q']=false; }
-      gameState.lastMove={fr,fc,tr,tc}; gameState.selected=null; gameState.legalMoves=[];
-      gameState.history.push(`${col==='w'?'W':'B'}: ${'abcdefgh'[fc]}${8-fr}→${'abcdefgh'[tc]}${8-tr}`);
-      gameState.turn=col==='w'?'b':'w';
-      const nm=getAllLegalMoves(b,gameState.turn,gameState.enPassant,gameState.castling), chk=isKingInCheck(b,gameState.turn);
+      const b = gameState.board, p = b[fr][fc];
+      if (!p) return;
+      const col = pieceColor(p), pt = p.toLowerCase(), target = b[tr][tc];
+      let cap = target;
+      if (pt === 'p' && gameState.enPassant && tr === gameState.enPassant.r && tc === gameState.enPassant.c && !target) {
+        cap = b[fr][tc]; b[fr][tc] = '';
+      }
+      if (cap) {
+        if (col === gameState.myColor) gameState.capturedByMe.push(cap);
+        else gameState.capturedByOpp.push(cap);
+        playSound('capture');
+      } else {
+        playSound('move');
+      }
+      if (pt === 'k' && Math.abs(tc - fc) === 2) {
+        if (tc === 6) { b[tr][5] = b[tr][7]; b[tr][7] = ''; }
+        if (tc === 2) { b[tr][3] = b[tr][0]; b[tr][0] = ''; }
+      }
+      b[tr][tc] = p; b[fr][fc] = '';
+      if (pt === 'p' && (tr === 0 || tr === 7)) b[tr][tc] = col === 'w' ? 'Q' : 'q';
+      gameState.enPassant = (pt === 'p' && Math.abs(tr - fr) === 2) ? { r: (fr + tr) / 2, c: fc } : null;
+      if (pt === 'k') { gameState.castling[col + 'K'] = false; gameState.castling[col + 'Q'] = false; }
+      gameState.lastMove = { fr, fc, tr, tc };
+      gameState.selected = null;
+      gameState.legalMoves = [];
+      gameState.history.push(`${col === 'w' ? 'W' : 'B'}: ${'abcdefgh'[fc]}${8 - fr}→${'abcdefgh'[tc]}${8 - tr}`);
+      gameState.turn = col === 'w' ? 'b' : 'w';
+
+      const nm = getAllLegalMoves(b, gameState.turn, gameState.enPassant, gameState.castling);
+      const chk = isKingInCheck(b, gameState.turn);
       if (chk) playSound('check');
-      if (!nm.length) { if (chk) handleRoundEnd(col); else { showToast('스테일메이트!', 'info'); resetRound(); } return; }
-      gameState.myTime=gameState.timeLimit; gameState.oppTime=gameState.timeLimit; startTurnTimer(); renderGame();
-      if (!fromRemote && gameState.mode==='ai' && gameState.turn==='b' && !gameState.roundOver) setTimeout(() => {
-        const moves=getAllLegalMoves(gameState.board,'b',gameState.enPassant,gameState.castling); if (!moves.length) return;
-        let chosen=moves[Math.floor(Math.random()*moves.length)], best=-999999;
-        const noise = gameState.diff==='easy' ? 450 : gameState.diff==='medium' ? 35 : 4;
-        for (const m of moves) {
-          const nb=cloneBoard(gameState.board); nb[m.tr][m.tc]=nb[m.fr][m.fc]; nb[m.fr][m.fc]='';
-          let sc=0; for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (nb[r][c]) sc+=(isWhite(nb[r][c])?-1:1)*(PIECE_VALUES[nb[r][c].toLowerCase()]||0);
-          sc+=Math.random()*noise; if (sc>best){best=sc;chosen=m;}
-        }
-        executeMove(chosen.fr,chosen.fc,chosen.tr,chosen.tc,false);
-      }, 320);
-    }
-    function handleRoundEnd(winnerCol) {
-      if (gameState.roundOver) return; gameState.roundOver=true; clearInterval(gameState.timerId);
-      if (winnerCol===gameState.myColor) { gameState.myScore++; playSound('win'); showToast('라운드 승리!', 'gold'); } else { gameState.oppScore++; showToast('라운드 패배...', 'error'); }
+      if (!nm.length) {
+        if (chk) handleRoundEnd(col);
+        else { showToast('스테일메이트! 무승부입니다.', 'info'); resetRound(); }
+        return;
+      }
+
+      const limit = Number(gameState.timeLimit) || 0;
+      gameState.myTime = limit;
+      gameState.oppTime = limit;
+      startTurnTimer();
       renderGame();
-      if (gameState.myScore>=gameState.targetScore || gameState.oppScore>=gameState.targetScore) {
-        const won=gameState.myScore>=gameState.targetScore; currentUser.coins+=won?120:30; currentUser.exp+=won?45:15;
-        while (currentUser.exp>=currentUser.level*100){currentUser.exp-=currentUser.level*100;currentUser.level++;}
-        saveCurrentUser(); updateLobbyUI();
-        openModal(`<div class="text-center py-4 space-y-4"><div class="text-5xl">${won?'🏆':'🛡️'}</div><h3 class="text-2xl font-bold text-white">${won?'최종 승리!':'대전 종료'}</h3><p class="text-slate-300">${gameState.myScore} : ${gameState.oppScore}</p><button type="button" onclick="closeModal();resignOrLeave();" class="btn-gold w-full py-3 rounded-xl">로비로</button></div>`);
+
+      if (!fromRemote && gameState.mode === 'ai' && gameState.turn === 'b' && !gameState.roundOver) {
+        setTimeout(makeAiMove, 320);
+      }
+    }
+
+    function handleRoundEnd(winnerCol) {
+      if (gameState.roundOver) return;
+      gameState.roundOver = true;
+      clearInterval(gameState.timerId);
+      if (winnerCol === gameState.myColor) { gameState.myScore++; playSound('win'); showToast('라운드 승리!', 'gold'); }
+      else { gameState.oppScore++; showToast('라운드 패배...', 'error'); }
+      renderGame();
+      if (gameState.myScore >= gameState.targetScore || gameState.oppScore >= gameState.targetScore) {
+        const won = gameState.myScore >= gameState.targetScore;
+        currentUser.coins += won ? 120 : 30;
+        currentUser.exp += won ? 45 : 15;
+        while (currentUser.exp >= currentUser.level * 100) {
+          currentUser.exp -= currentUser.level * 100;
+          currentUser.level++;
+        }
+        saveCurrentUser();
+        updateLobbyUI();
+        openModal(`<div class="text-center py-4 space-y-4"><div class="text-5xl">${won ? '🏆' : '🛡️'}</div><h3 class="text-2xl font-bold text-white">${won ? '최종 승리!' : '대전 종료'}</h3><p class="text-slate-300">${gameState.myScore} : ${gameState.oppScore}</p><button type="button" onclick="closeModal();resignOrLeave();" class="btn-gold w-full py-3 rounded-xl">로비로</button></div>`);
         return;
       }
       setTimeout(resetRound, 1100);
     }
+
     function resignOrLeave() {
       clearInterval(gameState.timerId);
-      if (gameState.mode==='friend'&&currentRoomCode) {
+      if (gameState.mode === 'friend' && currentRoomCode) {
         const rooms = loadLocalRooms();
         if (rooms[currentRoomCode]) { rooms[currentRoomCode].resignedBy = currentUser.id; saveLocalRooms(rooms); }
-        if (roomChannel) roomChannel.postMessage({ type:'ROOM_UPSERT', code:currentRoomCode, room:rooms[currentRoomCode] });
-        if (db) db.ref(`rooms/${currentRoomCode}/resignedBy`).set(currentUser.id).catch(()=>{});
-        detachRoomListener(); currentRoomCode=null;
+        if (roomChannel) roomChannel.postMessage({ type: 'ROOM_UPSERT', code: currentRoomCode, room: rooms[currentRoomCode] });
+        if (db) db.ref(`rooms/${currentRoomCode}/resignedBy`).set(currentUser.id).catch(() => {});
+        detachRoomListener();
+        currentRoomCode = null;
       }
       enterLobby();
     }
