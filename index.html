@@ -8,19 +8,16 @@
     :root {
       --bg-0: #05070e;
       --bg-1: #0b1021;
-      --card: rgba(16, 23, 44, 0.78);
-      --card-hi: rgba(27, 38, 72, 0.88);
+      --card: rgba(16, 23, 44, 0.82);
+      --card-hi: rgba(27, 38, 72, 0.9);
       --border: rgba(255, 255, 255, 0.14);
       --gold: #fbbf24;
-      --gold-2: #f59e0b;
       --cyan: #22d3ee;
-      --mint: #34d399;
-      --violet: #a78bfa;
       --rose: #fb7185;
       --text: #f3f6ff;
       --muted: #98a6c9;
-      --glow-gold: 0 0 28px rgba(251, 191, 36, 0.28);
-      --glow-cyan: 0 0 28px rgba(34, 211, 238, 0.28);
+      --glow-gold: 0 0 28px rgba(251, 191, 36, 0.25);
+      --glow-cyan: 0 0 28px rgba(34, 211, 238, 0.25);
     }
 
     * { box-sizing: border-box; }
@@ -36,14 +33,7 @@
       overflow-x: hidden;
     }
 
-    /* Ambient Chess Particles */
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
+    .ambient-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
     .ambient-piece {
       position: absolute;
       font-size: clamp(28px, 4vw, 56px);
@@ -65,15 +55,9 @@
       background: var(--card-hi);
       border-radius: 14px;
       padding: 11px 16px;
-      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    button:hover {
-      transform: translateY(-2px);
-      border-color: rgba(34, 211, 238, 0.65);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-    }
-    button:active { transform: translateY(0); }
-
+    button:hover { transform: translateY(-2px); border-color: rgba(34, 211, 238, 0.65); }
     input, select {
       width: 100%;
       background: rgba(7, 11, 22, 0.85);
@@ -82,7 +66,7 @@
       padding: 11px 13px;
       outline: none;
     }
-    input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16); }
+    input:focus, select:focus { border-color: var(--cyan); }
 
     .container { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 24px 18px 72px; }
     .muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
@@ -90,15 +74,8 @@
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
     .field { display: grid; gap: 6px; margin-bottom: 12px; }
 
-    /* Auth Screen */
-    .auth-wrap {
-      position: relative;
-      z-index: 1;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
+    /* Auth */
+    .auth-wrap { position: relative; z-index: 1; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
     .auth-card {
       width: min(460px, 100%);
       background: var(--card);
@@ -109,138 +86,47 @@
       box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), var(--glow-gold);
       text-align: center;
     }
-    .crown-logo {
-      font-size: 46px;
-      line-height: 1;
-      background: linear-gradient(135deg, #fde68a, var(--gold), #fb7185);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.45));
-      margin-bottom: 10px;
-    }
+    .crown-logo { font-size: 46px; line-height: 1; color: var(--gold); margin-bottom: 10px; }
     .brand-title {
-      margin: 0;
-      font-size: 34px;
-      font-weight: 900;
-      letter-spacing: 0.14em;
+      margin: 0; font-size: 34px; font-weight: 900; letter-spacing: 0.14em;
       background: linear-gradient(90deg, #ffffff, #fde68a 45%, #67e8f9 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      margin-top: 12px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      background: rgba(34, 211, 238, 0.1);
-      color: #a5f3fc;
+      display: inline-flex; align-items: center; gap: 7px; margin-top: 12px;
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.1); color: #a5f3fc;
     }
     .auth-stack { display: grid; gap: 12px; margin-top: 26px; }
-    .btn-gold {
-      background: linear-gradient(135deg, #fde047, #f59e0b);
-      color: #0b0e17;
-      font-weight: 800;
-      border: none;
-      padding: 15px 18px;
-      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.32);
-    }
-    .btn-glass {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      font-weight: 700;
-      padding: 15px 18px;
-    }
-    .btn-cyan {
-      background: linear-gradient(135deg, #22d3ee, #34d399);
-      color: #051218;
-      font-weight: 800;
-      border: none;
-      padding: 15px 18px;
-      box-shadow: 0 10px 28px rgba(34, 211, 238, 0.28);
-    }
+    .btn-gold { background: linear-gradient(135deg, #fde047, #f59e0b); color: #0b0e17; font-weight: 800; border: none; padding: 15px 18px; }
+    .btn-glass { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); font-weight: 700; padding: 15px 18px; }
+    .btn-cyan { background: linear-gradient(135deg, #22d3ee, #34d399); color: #051218; font-weight: 800; border: none; padding: 15px 18px; }
     .auth-form { margin-top: 22px; text-align: left; }
     .err-msg { color: var(--rose); font-size: 13px; min-height: 20px; margin-top: 12px; }
 
-    /* Top 6 HUD */
-    .hud-6 {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 24px;
-    }
+    /* Lobby */
+    .hud-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
     @media (max-width: 920px) { .hud-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 520px) { .hud-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .hud-tile {
-      background: var(--card);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px 15px;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .hud-tile:hover { border-color: rgba(251, 191, 36, 0.55); }
-    .hud-k { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); }
+    .hud-tile { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 15px; text-align: left; display: flex; flex-direction: column; gap: 5px; }
+    .hud-k { font-size: 11px; color: var(--muted); }
     .hud-v { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Lobby 3 Hero Cards */
-    .hero-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-    }
+    .hero-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     @media (max-width: 860px) { .hero-3 { grid-template-columns: 1fr; } }
     .hero-card {
-      position: relative;
-      overflow: hidden;
-      min-height: 240px;
-      border-radius: 26px;
-      padding: 30px 26px;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      position: relative; overflow: hidden; min-height: 240px; border-radius: 26px; padding: 30px 26px;
+      text-align: left; display: flex; flex-direction: column; justify-content: space-between;
       background: linear-gradient(155deg, rgba(30, 42, 82, 0.86), rgba(10, 15, 30, 0.94));
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
-    .hero-card::before {
-      content: "";
-      position: absolute;
-      inset: -40% -20% auto auto;
-      width: 190px;
-      height: 190px;
-      border-radius: 999px;
-      background: radial-gradient(circle, rgba(34, 211, 238, 0.22), transparent 70%);
-      pointer-events: none;
-    }
-    .hero-card.gold-accent::before { background: radial-gradient(circle, rgba(251, 191, 36, 0.24), transparent 70%); }
-    .hero-card.violet-accent::before { background: radial-gradient(circle, rgba(167, 139, 250, 0.24), transparent 70%); }
-    .hero-icon { font-size: 34px; margin-bottom: 12px; display: inline-block; }
     .hero-card h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; }
     .hero-cta { color: var(--cyan); font-weight: 700; font-size: 14px; }
 
-    /* Panels */
-    .panel {
-      margin-top: 20px;
-      background: var(--card);
-      backdrop-filter: blur(18px);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 24px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
-    }
-    .panel h3 { margin: 0 0 16px; font-size: 20px; }
+    .panel { margin-top: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 24px; }
     .toggle-on { border-color: var(--cyan) !important; background: rgba(34, 211, 238, 0.16) !important; color: #a5f3fc; font-weight: 700; }
 
-    /* Skins & Icons */
-    .piece-preview { font-size: 30px; line-height: 1; display: inline-block; filter: drop-shadow(0 0 10px rgba(255,255,255,0.2)); }
+    /* Skins */
+    .piece-preview { font-size: 30px; line-height: 1; display: inline-block; }
     .skin-classic-w { color: #f8fafc; -webkit-text-stroke: 1px #0f172a; }
     .skin-classic-b { color: #0f172a; -webkit-text-stroke: 1px #cbd5e1; }
     .skin-crimson { background: linear-gradient(135deg, #ff758c, #e11d48); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
@@ -249,25 +135,34 @@
     .skin-sunset { background: linear-gradient(135deg, #fde047, #fb923c, #f43f5e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .skin-royal { background: linear-gradient(135deg, #fef08a, #f59e0b, #eab308); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 
-    /* Chessboard */
+    /* Chessboard - fixed 8x8 rows/cols so empty rows never shrink */
     .game-grid { display: grid; grid-template-columns: minmax(290px, 560px) 1fr; gap: 22px; align-items: start; }
     @media (max-width: 920px) { .game-grid { grid-template-columns: 1fr; } }
     .board {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
+      width: 100%;
       aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
       border-radius: 18px;
       overflow: hidden;
       border: 2px solid rgba(251, 191, 36, 0.35);
       box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), var(--glow-gold);
     }
     .sq {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: 1 / 1;
       display: grid;
       place-items: center;
-      font-size: clamp(26px, 4.8vw, 48px);
+      font-size: clamp(24px, 4.4vw, 46px);
+      line-height: 1;
       position: relative;
       user-select: none;
       cursor: pointer;
+      overflow: hidden;
     }
     .sq.neon-light { background: #263256; }
     .sq.neon-dark { background: #10162b; }
@@ -283,27 +178,16 @@
       box-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
     }
     .log-list { max-height: 240px; overflow: auto; display: grid; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 12px; }
-
     .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 9999;
-      padding: 12px 20px;
-      border-radius: 999px;
-      background: rgba(11, 16, 33, 0.95);
-      border: 1px solid var(--cyan);
-      box-shadow: var(--glow-cyan);
-      font-size: 14px;
-      font-weight: 600;
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 9999;
+      padding: 12px 20px; border-radius: 999px; background: rgba(11, 16, 33, 0.95);
+      border: 1px solid var(--cyan); box-shadow: var(--glow-cyan); font-size: 14px; font-weight: 600;
     }
   </style>
 </head>
 <body>
   <div class="ambient-bg" id="ambientBg"></div>
 
-  <!-- AUTH -->
   <section id="authScreen" class="auth-wrap">
     <div class="auth-card">
       <div class="crown-logo">♛</div>
@@ -318,8 +202,8 @@
       </div>
 
       <div id="loginForm" class="auth-form hidden">
-        <div class="field"><label>아이디</label><input id="loginId" autocomplete="username" placeholder="아이디 입력" /></div>
-        <div class="field"><label>비밀번호</label><input id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호 입력" /></div>
+        <div class="field"><label>아이디</label><input id="loginId" autocomplete="username" /></div>
+        <div class="field"><label>비밀번호</label><input id="loginPw" type="password" autocomplete="current-password" /></div>
         <div class="row">
           <button class="btn-gold" style="flex:1" type="button" onclick="doLogin()">로그인 완료</button>
           <button class="btn-glass" type="button" onclick="showAuthForm('menu')">뒤로</button>
@@ -327,9 +211,9 @@
       </div>
 
       <div id="signupForm" class="auth-form hidden">
-        <div class="field"><label>아이디</label><input id="signupId" placeholder="영문/숫자 아이디" /></div>
-        <div class="field"><label>닉네임</label><input id="signupNick" placeholder="표시될 닉네임" /></div>
-        <div class="field"><label>비밀번호</label><input id="signupPw" type="password" placeholder="비밀번호" /></div>
+        <div class="field"><label>아이디</label><input id="signupId" /></div>
+        <div class="field"><label>닉네임</label><input id="signupNick" /></div>
+        <div class="field"><label>비밀번호</label><input id="signupPw" type="password" /></div>
         <div class="row">
           <button class="btn-cyan" style="flex:1" type="button" onclick="doSignup()">가입하고 500C 받기</button>
           <button class="btn-glass" type="button" onclick="showAuthForm('menu')">뒤로</button>
@@ -340,76 +224,36 @@
     </div>
   </section>
 
-  <!-- LOBBY -->
   <section id="lobbyScreen" class="container hidden">
     <div class="hud-6">
-      <button class="hud-tile" type="button" onclick="openPanel('store')">
-        <span class="hud-k">보유 코인</span>
-        <span class="hud-v" id="hudCoins">0 C</span>
-      </button>
-      <button class="hud-tile" type="button" onclick="openPanel('profile')">
-        <span class="hud-k">프로필</span>
-        <span class="hud-v" id="hudProfile">♔ -</span>
-      </button>
-      <button class="hud-tile" type="button" onclick="toast('아직은 이벤트가 없어요.')">
-        <span class="hud-k">이벤트</span>
-        <span class="hud-v">확인</span>
-      </button>
-      <button class="hud-tile" type="button">
-        <span class="hud-k">레벨 / EXP</span>
-        <span class="hud-v" id="hudLevel">Lv.1 (0)</span>
-      </button>
-      <button class="hud-tile" type="button" onclick="openPanel('code')">
-        <span class="hud-k">코드</span>
-        <span class="hud-v">입력</span>
-      </button>
-      <button class="hud-tile" type="button" onclick="doLogout()">
-        <span class="hud-k">로그아웃</span>
-        <span class="hud-v">나가기</span>
-      </button>
+      <button class="hud-tile" type="button" onclick="openPanel('store')"><span class="hud-k">보유 코인</span><span class="hud-v" id="hudCoins">0 C</span></button>
+      <button class="hud-tile" type="button" onclick="openPanel('profile')"><span class="hud-k">프로필</span><span class="hud-v" id="hudProfile">♔ -</span></button>
+      <button class="hud-tile" type="button" onclick="toast('아직은 이벤트가 없어요.')"><span class="hud-k">이벤트</span><span class="hud-v">확인</span></button>
+      <button class="hud-tile" type="button"><span class="hud-k">레벨 / EXP</span><span class="hud-v" id="hudLevel">Lv.1 (0)</span></button>
+      <button class="hud-tile" type="button" onclick="openPanel('code')"><span class="hud-k">코드</span><span class="hud-v">입력</span></button>
+      <button class="hud-tile" type="button" onclick="doLogout()"><span class="hud-k">로그아웃</span><span class="hud-v">나가기</span></button>
     </div>
 
     <div class="hero-3">
-      <button class="hero-card gold-accent" type="button" onclick="openPanel('ai')">
-        <div>
-          <span class="hero-icon">♟</span>
-          <h2>AI와 대전</h2>
-          <p class="muted">난이도(쉬움/보통/어려움)·점수제(최대 5점)·제한시간 설정</p>
-        </div>
+      <button class="hero-card" type="button" onclick="openPanel('ai')">
+        <div><div style="font-size:34px;margin-bottom:12px">♟</div><h2>AI와 대전</h2><p class="muted">난이도·점수제(최대 5점)·제한시간 설정</p></div>
         <span class="hero-cta">설정하기 →</span>
       </button>
       <button class="hero-card" type="button" onclick="openPanel('friend')">
-        <div>
-          <span class="hero-icon">⚡</span>
-          <h2>친구와 대전</h2>
-          <p class="muted">4~8자리 방 코드 생성 및 실시간 2인 온라인 입장</p>
-        </div>
+        <div><div style="font-size:34px;margin-bottom:12px">⚡</div><h2>친구와 대전</h2><p class="muted">4~8자리 방 코드 생성 및 실시간 2인 온라인 입장</p></div>
         <span class="hero-cta">방 만들기 / 입장 →</span>
       </button>
-      <button class="hero-card violet-accent" type="button" onclick="openPanel('store')">
-        <div>
-          <span class="hero-icon">✦</span>
-          <h2>스토어</h2>
-          <p class="muted">단색·그라데이션 말 스킨 및 프로필 아이콘</p>
-        </div>
+      <button class="hero-card" type="button" onclick="openPanel('store')">
+        <div><div style="font-size:34px;margin-bottom:12px">✦</div><h2>스토어</h2><p class="muted">단색·그라데이션 말 스킨 및 프로필 아이콘</p></div>
         <span class="hero-cta">상점 열기 →</span>
       </button>
     </div>
 
-    <!-- AI PANEL -->
     <div id="panelAi" class="panel hidden">
       <h3>AI와 대전 설정</h3>
       <div class="grid-2">
-        <div class="field"><label>난이도</label>
-          <select id="aiDiff">
-            <option value="easy">쉬움</option>
-            <option value="normal" selected>보통</option>
-            <option value="hard">어려움</option>
-          </select>
-        </div>
-        <div class="field"><label>승리 점수제 (최대 5점)</label>
-          <select id="aiTarget"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
-        </div>
+        <div class="field"><label>난이도</label><select id="aiDiff"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select></div>
+        <div class="field"><label>승리 점수제 (최대 5점)</label><select id="aiTarget"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
         <div class="field"><label>한 턴 제한시간</label>
           <div class="row">
             <input id="aiTimeVal" type="number" min="5" value="30" style="width:110px" />
@@ -418,21 +262,15 @@
           </div>
         </div>
       </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn-gold" type="button" onclick="startAiGame()">대전 시작</button>
-        <button class="btn-glass" type="button" onclick="closePanels()">닫기</button>
-      </div>
+      <div class="row" style="margin-top:12px"><button class="btn-gold" type="button" onclick="startAiGame()">대전 시작</button><button class="btn-glass" type="button" onclick="closePanels()">닫기</button></div>
     </div>
 
-    <!-- FRIEND PANEL -->
     <div id="panelFriend" class="panel hidden">
       <h3>친구와 대전 (Firebase 실시간 2인)</h3>
       <div class="grid-2">
-        <div class="panel" style="margin:0; background:rgba(9,13,26,0.72)">
+        <div class="panel" style="margin:0;background:rgba(9,13,26,0.72)">
           <h4 style="margin:0 0 12px">방 만들기</h4>
-          <div class="field"><label>승리 점수제 (최대 5점)</label>
-            <select id="roomTarget"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
-          </div>
+          <div class="field"><label>승리 점수제 (최대 5점)</label><select id="roomTarget"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
           <div class="field"><label>한 턴 제한시간</label>
             <div class="row">
               <input id="roomTimeVal" type="number" min="5" value="60" style="width:105px" />
@@ -443,19 +281,15 @@
           <button class="btn-cyan" type="button" onclick="createRoom()">방 코드 생성 (4~8자리)</button>
           <div id="roomCreatedMsg" class="muted" style="margin-top:12px"></div>
         </div>
-
-        <div class="panel" style="margin:0; background:rgba(9,13,26,0.72)">
+        <div class="panel" style="margin:0;background:rgba(9,13,26,0.72)">
           <h4 style="margin:0 0 12px">방 들어가기</h4>
-          <div class="field"><label>친구 방 코드 (4~8자리 숫자)</label>
-            <input id="joinCodeInput" maxlength="8" placeholder="예: 582914" />
-          </div>
+          <div class="field"><label>친구 방 코드 (4~8자리 숫자)</label><input id="joinCodeInput" maxlength="8" placeholder="예: 582914" /></div>
           <button class="btn-gold" type="button" onclick="joinRoom()">입장하기</button>
         </div>
       </div>
       <button class="btn-glass" style="margin-top:14px" type="button" onclick="closePanels()">닫기</button>
     </div>
 
-    <!-- PROFILE PANEL -->
     <div id="panelProfile" class="panel hidden">
       <h3>프로필 관리</h3>
       <div class="grid-2">
@@ -463,23 +297,14 @@
         <div class="field"><label>새 비밀번호 (회원 전용)</label><input id="profilePw" type="password" /></div>
       </div>
       <div class="field"><label>보유 프로필 아이콘</label><div id="profileIcons" class="row"></div></div>
-      <div class="row">
-        <button class="btn-gold" type="button" onclick="saveProfile()">저장</button>
-        <button class="btn-glass" type="button" onclick="closePanels()">닫기</button>
-      </div>
+      <div class="row"><button class="btn-gold" type="button" onclick="saveProfile()">저장</button><button class="btn-glass" type="button" onclick="closePanels()">닫기</button></div>
     </div>
 
-    <!-- CODE PANEL -->
     <div id="panelCode" class="panel hidden">
       <h3>코드 입력</h3>
-      <div class="row">
-        <input id="codeInput" placeholder="코드 입력" style="max-width:280px" />
-        <button class="btn-gold" type="button" onclick="redeemCode()">확인</button>
-        <button class="btn-glass" type="button" onclick="closePanels()">닫기</button>
-      </div>
+      <div class="row"><input id="codeInput" placeholder="코드 입력" style="max-width:280px" /><button class="btn-gold" type="button" onclick="redeemCode()">확인</button><button class="btn-glass" type="button" onclick="closePanels()">닫기</button></div>
     </div>
 
-    <!-- STORE PANEL -->
     <div id="panelStore" class="panel hidden">
       <h3>스토어</h3>
       <h4 style="margin:0 0 10px">말 스킨 (단색 / 그라데이션)</h4>
@@ -490,16 +315,10 @@
     </div>
   </section>
 
-  <!-- GAME -->
   <section id="gameScreen" class="container hidden">
-    <div class="row" style="justify-content:space-between; margin-bottom:14px">
-      <div class="panel" style="margin:0; padding:12px 18px">
-        <strong id="gameTitle">대전</strong> · <span id="gameScore">0 : 0</span> · <span id="gameTimer">제한없음</span>
-      </div>
-      <div class="row">
-        <button class="btn-glass" type="button" onclick="resignMatch()">기권</button>
-        <button class="btn-glass" type="button" onclick="leaveGame()">로비로</button>
-      </div>
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <div class="panel" style="margin:0;padding:12px 18px"><strong id="gameTitle">대전</strong> · <span id="gameScore">0 : 0</span> · <span id="gameTimer">제한없음</span></div>
+      <div class="row"><button class="btn-glass" type="button" onclick="resignMatch()">기권</button><button class="btn-glass" type="button" onclick="leaveGame()">로비로</button></div>
     </div>
     <div class="game-grid">
       <div id="board" class="board"></div>
@@ -536,20 +355,16 @@
           if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
           db = firebase.database();
           badge.textContent = "● 온라인 DB 연결됨 (royale-chess-9642f)";
-        } else {
-          badge.textContent = "● 로컬 모드";
-        }
+        } else badge.textContent = "● 로컬 모드";
       } catch (e) {
-        console.warn("Firebase init fallback:", e);
+        console.warn("Firebase fallback:", e);
         badge.textContent = "● 로컬 폴백 모드";
       }
     })();
 
-    // Ambient floating chess pieces
     (() => {
       const bg = document.getElementById("ambientBg");
-      const glyphs = ["♔", "♕", "♖", "♗", "♘", "♚", "♛"];
-      glyphs.forEach((g, i) => {
+      ["♔","♕","♖","♗","♘","♚","♛"].forEach((g, i) => {
         const el = document.createElement("div");
         el.className = "ambient-piece";
         el.textContent = g;
@@ -574,133 +389,54 @@
       { id: "queen", glyph: "♕", name: "퀸", price: 300 },
       { id: "crown", glyph: "👑", name: "로열 크라운", price: 500 }
     ];
-    const GLYPHS = {
-      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
-      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
-    };
-    const VAL = { K: 900, Q: 90, R: 50, B: 30, N: 30, P: 10 };
+    const GLYPHS = { wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟" };
+    const VAL = { K:900, Q:90, R:50, B:30, N:30, P:10 };
 
-    let currentUser = null;
-    let unlimited = { ai: false, room: false };
-    let iconDraft = "default";
-    let game = null;
-    let sel = null;
-    let moves = [];
-    let roomRef = null;
-    let roomCode = null;
-    let timer = null;
+    let currentUser = null, unlimited = { ai:false, room:false }, iconDraft = "default";
+    let game = null, sel = null, moves = [], roomRef = null, roomCode = null, timer = null;
 
     function toast(msg) {
       const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add("hidden"), 2500);
+      el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add("hidden"), 2500);
     }
-
-    function beep(freq = 540) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.frequency.value = freq;
-        g.gain.value = 0.05;
-        o.connect(g); g.connect(ctx.destination);
-        o.start(); o.stop(ctx.currentTime + 0.08);
-      } catch (_) {}
-    }
-
     function showAuthForm(mode) {
       document.getElementById("authErr").textContent = "";
       document.getElementById("authMenu").classList.toggle("hidden", mode !== "menu");
       document.getElementById("loginForm").classList.toggle("hidden", mode !== "login");
       document.getElementById("signupForm").classList.toggle("hidden", mode !== "signup");
     }
-
     function makeUser(id, nick, pw = "", isGuest = false) {
-      return {
-        id, nick, pw, isGuest,
-        coins: isGuest ? 200 : 500,
-        xp: 0, level: 1,
-        ownedSkins: ["classic"],
-        ownedIcons: ["default"],
-        equippedSkin: "classic",
-        equippedIcon: "default"
-      };
+      return { id, nick, pw, isGuest, coins: isGuest ? 200 : 500, xp: 0, level: 1, ownedSkins: ["classic"], ownedIcons: ["default"], equippedSkin: "classic", equippedIcon: "default" };
     }
-
     const saveLocal = u => localStorage.setItem("rc_u_" + u.id, JSON.stringify(u));
     const loadLocal = id => { try { return JSON.parse(localStorage.getItem("rc_u_" + id) || "null"); } catch (_) { return null; } };
-
     async function persistUser() {
-      if (!currentUser) return;
-      saveLocal(currentUser);
-      if (!currentUser.isGuest && db) {
-        try { await db.ref("users/" + currentUser.id).set(currentUser); } catch (_) {}
-      }
+      if (!currentUser) return; saveLocal(currentUser);
+      if (!currentUser.isGuest && db) { try { await db.ref("users/" + currentUser.id).set(currentUser); } catch (_) {} }
     }
-
     async function doSignup() {
-      const id = document.getElementById("signupId").value.trim();
-      const nick = document.getElementById("signupNick").value.trim() || id;
-      const pw = document.getElementById("signupPw").value;
+      const id = document.getElementById("signupId").value.trim(), nick = document.getElementById("signupNick").value.trim() || id, pw = document.getElementById("signupPw").value;
       const err = document.getElementById("authErr");
       if (!id || !pw) return (err.textContent = "아이디와 비밀번호를 입력하세요.");
       const safeId = id.replace(/[.#$/[\]]/g, "_");
-      if (db) {
-        try {
-          const snap = await db.ref("users/" + safeId).get();
-          if (snap.exists()) return (err.textContent = "이미 존재하는 아이디입니다.");
-          const u = makeUser(safeId, nick, pw, false);
-          await db.ref("users/" + safeId).set(u);
-          enterLobby(u);
-          return;
-        } catch (_) {}
-      }
+      if (db) { try { const s = await db.ref("users/" + safeId).get(); if (s.exists()) return (err.textContent = "이미 존재하는 아이디입니다."); const u = makeUser(safeId, nick, pw, false); await db.ref("users/" + safeId).set(u); enterLobby(u); return; } catch (_) {} }
       if (loadLocal(safeId)) return (err.textContent = "이미 존재하는 아이디입니다.");
-      const u = makeUser(safeId, nick, pw, false);
-      saveLocal(u);
-      enterLobby(u);
+      const u = makeUser(safeId, nick, pw, false); saveLocal(u); enterLobby(u);
     }
-
     async function doLogin() {
-      const id = document.getElementById("loginId").value.trim();
-      const pw = document.getElementById("loginPw").value;
-      const err = document.getElementById("authErr");
+      const id = document.getElementById("loginId").value.trim(), pw = document.getElementById("loginPw").value, err = document.getElementById("authErr");
       if (!id || !pw) return (err.textContent = "아이디와 비밀번호를 입력하세요.");
       const safeId = id.replace(/[.#$/[\]]/g, "_");
       let u = null;
-      if (db) {
-        try { const snap = await db.ref("users/" + safeId).get(); if (snap.exists()) u = snap.val(); } catch (_) {}
-      }
+      if (db) { try { const s = await db.ref("users/" + safeId).get(); if (s.exists()) u = s.val(); } catch (_) {} }
       if (!u) u = loadLocal(safeId);
       if (!u || u.pw !== pw) return (err.textContent = "아이디 또는 비밀번호가 일치하지 않습니다.");
       enterLobby(u);
     }
-
-    function doGuest() {
-      enterLobby(makeUser("guest_" + Math.floor(100000 + Math.random() * 900000), "게스트", "", true));
-    }
-
-    function doLogout() {
-      cleanupRoom();
-      currentUser = null;
-      document.getElementById("lobbyScreen").classList.add("hidden");
-      document.getElementById("gameScreen").classList.add("hidden");
-      document.getElementById("authScreen").classList.remove("hidden");
-      showAuthForm("menu");
-    }
-
-    function enterLobby(u) {
-      currentUser = u;
-      saveLocal(u);
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("gameScreen").classList.add("hidden");
-      document.getElementById("lobbyScreen").classList.remove("hidden");
-      closePanels();
-      renderHud();
-    }
-
+    function doGuest() { enterLobby(makeUser("guest_" + Math.floor(100000 + Math.random() * 900000), "게스트", "", true)); }
+    function doLogout() { cleanupRoom(); currentUser = null; document.getElementById("lobbyScreen").classList.add("hidden"); document.getElementById("gameScreen").classList.add("hidden"); document.getElementById("authScreen").classList.remove("hidden"); showAuthForm("menu"); }
+    function enterLobby(u) { currentUser = u; saveLocal(u); document.getElementById("authScreen").classList.add("hidden"); document.getElementById("gameScreen").classList.add("hidden"); document.getElementById("lobbyScreen").classList.remove("hidden"); closePanels(); renderHud(); }
     function renderHud() {
       if (!currentUser) return;
       const ic = ICONS.find(x => x.id === currentUser.equippedIcon) || ICONS[0];
@@ -708,390 +444,192 @@
       document.getElementById("hudProfile").textContent = `${ic.glyph} ${currentUser.nick}`;
       document.getElementById("hudLevel").textContent = `Lv.${currentUser.level} (${currentUser.xp})`;
     }
-
-    function closePanels() {
-      ["panelAi", "panelFriend", "panelProfile", "panelCode", "panelStore"].forEach(id => document.getElementById(id).classList.add("hidden"));
-    }
-
+    function closePanels() { ["panelAi","panelFriend","panelProfile","panelCode","panelStore"].forEach(id => document.getElementById(id).classList.add("hidden")); }
     function openPanel(name) {
       closePanels();
       if (name === "ai") document.getElementById("panelAi").classList.remove("hidden");
       if (name === "friend") document.getElementById("panelFriend").classList.remove("hidden");
       if (name === "code") { document.getElementById("codeInput").value = ""; document.getElementById("panelCode").classList.remove("hidden"); }
-      if (name === "profile") {
-        document.getElementById("profileNick").value = currentUser.nick;
-        document.getElementById("profilePw").value = "";
-        iconDraft = currentUser.equippedIcon;
-        renderProfileIcons();
-        document.getElementById("panelProfile").classList.remove("hidden");
-      }
+      if (name === "profile") { document.getElementById("profileNick").value = currentUser.nick; document.getElementById("profilePw").value = ""; iconDraft = currentUser.equippedIcon; renderProfileIcons(); document.getElementById("panelProfile").classList.remove("hidden"); }
       if (name === "store") { renderStore(); document.getElementById("panelStore").classList.remove("hidden"); }
     }
-
-    function toggleUnlimited(k) {
-      unlimited[k] = !unlimited[k];
-      document.getElementById(k + "UnlimitedBtn").classList.toggle("toggle-on", unlimited[k]);
-    }
-
-    function getLimit(k) {
-      if (unlimited[k]) return null;
-      const v = Math.max(5, Number(document.getElementById(k + "TimeVal").value) || 30);
-      return document.getElementById(k + "TimeUnit").value === "min" ? v * 60 : v;
-    }
-
+    function toggleUnlimited(k) { unlimited[k] = !unlimited[k]; document.getElementById(k + "UnlimitedBtn").classList.toggle("toggle-on", unlimited[k]); }
+    function getLimit(k) { if (unlimited[k]) return null; const v = Math.max(5, Number(document.getElementById(k + "TimeVal").value) || 30); return document.getElementById(k + "TimeUnit").value === "min" ? v * 60 : v; }
     function renderProfileIcons() {
-      const box = document.getElementById("profileIcons");
-      box.innerHTML = "";
+      const box = document.getElementById("profileIcons"); box.innerHTML = "";
       ICONS.filter(i => currentUser.ownedIcons.includes(i.id)).forEach(i => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = `${i.glyph} ${i.name}`;
+        const b = document.createElement("button"); b.type = "button"; b.textContent = `${i.glyph} ${i.name}`;
         if (i.id === iconDraft) b.classList.add("toggle-on");
-        b.onclick = () => { iconDraft = i.id; renderProfileIcons(); };
-        box.appendChild(b);
+        b.onclick = () => { iconDraft = i.id; renderProfileIcons(); }; box.appendChild(b);
       });
     }
-
     async function saveProfile() {
-      const nick = document.getElementById("profileNick").value.trim();
-      const pw = document.getElementById("profilePw").value;
-      if (nick) currentUser.nick = nick;
-      if (pw && !currentUser.isGuest) currentUser.pw = pw;
-      currentUser.equippedIcon = iconDraft;
-      await persistUser();
-      renderHud();
-      toast("프로필이 저장되었습니다.");
-      closePanels();
+      const nick = document.getElementById("profileNick").value.trim(), pw = document.getElementById("profilePw").value;
+      if (nick) currentUser.nick = nick; if (pw && !currentUser.isGuest) currentUser.pw = pw;
+      currentUser.equippedIcon = iconDraft; await persistUser(); renderHud(); toast("저장됨"); closePanels();
     }
-
     function renderStore() {
-      const sBox = document.getElementById("storeSkins");
-      const iBox = document.getElementById("storeIcons");
-      sBox.innerHTML = "";
-      iBox.innerHTML = "";
-
+      const sBox = document.getElementById("storeSkins"), iBox = document.getElementById("storeIcons"); sBox.innerHTML = ""; iBox.innerHTML = "";
       SKINS.forEach(s => {
-        const owned = currentUser.ownedSkins.includes(s.id);
-        const eq = currentUser.equippedSkin === s.id;
-        const card = document.createElement("div");
-        card.className = "panel";
-        card.style.margin = "0";
-        card.innerHTML = `<div class="row" style="justify-content:space-between">
-          <div><span class="piece-preview ${s.w}">♕</span> <strong>${s.name}</strong></div>
-          <span class="muted">${owned ? "보유중" : s.price + " C"}</span>
-        </div>`;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.style.marginTop = "12px";
-        btn.textContent = eq ? "장착 중" : owned ? "장착하기" : "구매하기";
-        btn.onclick = async () => {
-          if (!owned) {
-            if (currentUser.coins < s.price) return toast("코인이 부족합니다.");
-            currentUser.coins -= s.price;
-            currentUser.ownedSkins.push(s.id);
-          }
-          currentUser.equippedSkin = s.id;
-          await persistUser(); renderHud(); renderStore();
-        };
-        card.appendChild(btn);
-        sBox.appendChild(card);
+        const owned = currentUser.ownedSkins.includes(s.id), eq = currentUser.equippedSkin === s.id;
+        const card = document.createElement("div"); card.className = "panel"; card.style.margin = "0";
+        card.innerHTML = `<div class="row" style="justify-content:space-between"><div><span class="piece-preview ${s.w}">♕</span> <strong>${s.name}</strong></div><span class="muted">${owned ? "보유중" : s.price + " C"}</span></div>`;
+        const btn = document.createElement("button"); btn.type = "button"; btn.style.marginTop = "12px"; btn.textContent = eq ? "장착 중" : owned ? "장착하기" : "구매하기";
+        btn.onclick = async () => { if (!owned) { if (currentUser.coins < s.price) return toast("코인이 부족합니다."); currentUser.coins -= s.price; currentUser.ownedSkins.push(s.id); } currentUser.equippedSkin = s.id; await persistUser(); renderHud(); renderStore(); };
+        card.appendChild(btn); sBox.appendChild(card);
       });
-
       ICONS.forEach(ic => {
-        const owned = currentUser.ownedIcons.includes(ic.id);
-        const eq = currentUser.equippedIcon === ic.id;
-        const card = document.createElement("div");
-        card.className = "panel";
-        card.style.margin = "0";
-        card.innerHTML = `<div class="row" style="justify-content:space-between">
-          <div><span style="font-size:26px">${ic.glyph}</span> <strong>${ic.name}</strong></div>
-          <span class="muted">${owned ? "보유중" : ic.price + " C"}</span>
-        </div>`;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.style.marginTop = "12px";
-        btn.textContent = eq ? "장착 중" : owned ? "장착하기" : "구매하기";
-        btn.onclick = async () => {
-          if (!owned) {
-            if (currentUser.coins < ic.price) return toast("코인이 부족합니다.");
-            currentUser.coins -= ic.price;
-            currentUser.ownedIcons.push(ic.id);
-          }
-          currentUser.equippedIcon = ic.id;
-          await persistUser(); renderHud(); renderStore();
-        };
-        card.appendChild(btn);
-        iBox.appendChild(card);
+        const owned = currentUser.ownedIcons.includes(ic.id), eq = currentUser.equippedIcon === ic.id;
+        const card = document.createElement("div"); card.className = "panel"; card.style.margin = "0";
+        card.innerHTML = `<div class="row" style="justify-content:space-between"><div><span style="font-size:26px">${ic.glyph}</span> <strong>${ic.name}</strong></div><span class="muted">${owned ? "보유중" : ic.price + " C"}</span></div>`;
+        const btn = document.createElement("button"); btn.type = "button"; btn.style.marginTop = "12px"; btn.textContent = eq ? "장착 중" : owned ? "장착하기" : "구매하기";
+        btn.onclick = async () => { if (!owned) { if (currentUser.coins < ic.price) return toast("코인이 부족합니다."); currentUser.coins -= ic.price; currentUser.ownedIcons.push(ic.id); } currentUser.equippedIcon = ic.id; await persistUser(); renderHud(); renderStore(); };
+        card.appendChild(btn); iBox.appendChild(card);
       });
     }
-
     async function redeemCode() {
-      const code = document.getElementById("codeInput").value.trim();
-      if (code === "Master") {
-        currentUser.ownedSkins = SKINS.map(s => s.id);
-        currentUser.ownedIcons = ICONS.map(i => i.id);
-        await persistUser();
-        renderStore();
+      if (document.getElementById("codeInput").value.trim() === "Master") {
+        currentUser.ownedSkins = SKINS.map(s => s.id); currentUser.ownedIcons = ICONS.map(i => i.id);
+        await persistUser(); renderStore();
       }
     }
 
-    /* Chess Engine */
     function initBoard() {
       const b = Array.from({ length: 8 }, () => Array(8).fill(null));
-      const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
-      for (let c = 0; c < 8; c++) {
-        b[0][c] = "b" + back[c]; b[1][c] = "bP";
-        b[6][c] = "wP"; b[7][c] = "w" + back[c];
-      }
+      const back = ["R","N","B","Q","K","B","N","R"];
+      for (let c = 0; c < 8; c++) { b[0][c] = "b"+back[c]; b[1][c] = "bP"; b[6][c] = "wP"; b[7][c] = "w"+back[c]; }
       return b;
     }
     const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-
     function pseudo(b, r, c) {
       const p = b[r][c]; if (!p) return [];
       const col = p[0], t = p[1], opp = col === "w" ? "b" : "w", out = [];
-      const slide = dirs => dirs.forEach(([dr, dc]) => {
-        let nr = r + dr, nc = c + dc;
-        while (inB(nr, nc)) {
-          if (!b[nr][nc]) out.push([nr, nc]);
-          else { if (b[nr][nc][0] === opp) out.push([nr, nc]); break; }
-          nr += dr; nc += dc;
-        }
-      });
-      if (t === "P") {
-        const d = col === "w" ? -1 : 1, sr = col === "w" ? 6 : 1;
-        if (inB(r + d, c) && !b[r + d][c]) { out.push([r + d, c]); if (r === sr && !b[r + 2 * d][c]) out.push([r + 2 * d, c]); }
-        [-1, 1].forEach(dc => { if (inB(r + d, c + dc) && b[r + d][c + dc] && b[r + d][c + dc][0] === opp) out.push([r + d, c + dc]); });
-      } else if (t === "N") [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => { if (inB(r+dr, c+dc) && (!b[r+dr][c+dc] || b[r+dr][c+dc][0] === opp)) out.push([r+dr, c+dc]); });
+      const slide = dirs => dirs.forEach(([dr, dc]) => { let nr = r+dr, nc = c+dc; while (inB(nr, nc)) { if (!b[nr][nc]) out.push([nr,nc]); else { if (b[nr][nc][0] === opp) out.push([nr,nc]); break; } nr += dr; nc += dc; } });
+      if (t === "P") { const d = col === "w" ? -1 : 1, sr = col === "w" ? 6 : 1; if (inB(r+d,c) && !b[r+d][c]) { out.push([r+d,c]); if (r === sr && !b[r+2*d][c]) out.push([r+2*d,c]); } [-1,1].forEach(dc => { if (inB(r+d,c+dc) && b[r+d][c+dc] && b[r+d][c+dc][0] === opp) out.push([r+d,c+dc]); }); }
+      else if (t === "N") [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc]) => { if (inB(r+dr,c+dc) && (!b[r+dr][c+dc] || b[r+dr][c+dc][0] === opp)) out.push([r+dr,c+dc]); });
       else if (t === "B") slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
       else if (t === "R") slide([[-1,0],[1,0],[0,-1],[0,1]]);
       else if (t === "Q") slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
-      else if (t === "K") [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => { if (inB(r+dr, c+dc) && (!b[r+dr][c+dc] || b[r+dr][c+dc][0] === opp)) out.push([r+dr, c+dc]); });
+      else if (t === "K") [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr,dc]) => { if (inB(r+dr,c+dc) && (!b[r+dr][c+dc] || b[r+dr][c+dc][0] === opp)) out.push([r+dr,c+dc]); });
       return out;
     }
-
     function inCheck(b, col) {
       let kr = -1, kc = -1;
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === col + "K") { kr = r; kc = c; }
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === col+"K") { kr = r; kc = c; }
       if (kr < 0) return false;
       const opp = col === "w" ? "b" : "w";
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] && b[r][c][0] === opp && pseudo(b, r, c).some(([mr, mc]) => mr === kr && mc === kc)) return true;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] && b[r][c][0] === opp && pseudo(b,r,c).some(([mr,mc]) => mr===kr && mc===kc)) return true;
       return false;
     }
-
     function legal(b, r, c) {
       const p = b[r][c]; if (!p) return [];
-      return pseudo(b, r, c).filter(([nr, nc]) => {
-        const cp = b.map(row => row.slice());
-        cp[nr][nc] = cp[r][c]; cp[r][c] = null;
-        return !inCheck(cp, p[0]);
-      });
+      return pseudo(b,r,c).filter(([nr,nc]) => { const cp = b.map(row => row.slice()); cp[nr][nc] = cp[r][c]; cp[r][c] = null; return !inCheck(cp, p[0]); });
     }
-
-    function hasLegal(b, col) {
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] && b[r][c][0] === col && legal(b, r, c).length) return true;
-      return false;
-    }
+    function hasLegal(b, col) { for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] && b[r][c][0] === col && legal(b,r,c).length) return true; return false; }
 
     function startAiGame() {
       cleanupRoom();
-      game = {
-        mode: "ai",
-        diff: document.getElementById("aiDiff").value,
-        target: Number(document.getElementById("aiTarget").value) || 3,
-        limit: getLimit("ai"),
-        myColor: "w",
-        board: initBoard(),
-        turn: "w",
-        scoreW: 0, scoreB: 0,
-        skinW: currentUser.equippedSkin,
-        skinB: "classic",
-        logs: [],
-        ended: false
-      };
+      game = { mode:"ai", diff:document.getElementById("aiDiff").value, target:Number(document.getElementById("aiTarget").value)||3, limit:getLimit("ai"), myColor:"w", board:initBoard(), turn:"w", scoreW:0, scoreB:0, skinW:currentUser.equippedSkin, skinB:"classic", logs:[], ended:false };
       showGame(); resetTimer(); renderGame();
     }
-
     async function createRoom() {
       if (!db) return toast("온라인 DB가 연결되지 않았습니다.");
-      const code = String(Math.floor(1000 + Math.random() * 90000000)).slice(0, Math.floor(4 + Math.random() * 5));
-      const target = Number(document.getElementById("roomTarget").value) || 3;
-      const limit = getLimit("room");
+      const code = String(Math.floor(1000 + Math.random()*90000000)).slice(0, Math.floor(4 + Math.random()*5));
       const ref = db.ref("rooms/" + code);
-      await ref.set({
-        code, target, limit, turn: "w", scoreW: 0, scoreB: 0, board: initBoard(),
-        players: { [currentUser.id]: { nick: currentUser.nick, color: "w", skin: currentUser.equippedSkin } },
-        logs: ["방 생성됨"]
-      });
+      await ref.set({ code, target:Number(document.getElementById("roomTarget").value)||3, limit:getLimit("room"), turn:"w", scoreW:0, scoreB:0, board:initBoard(), players:{ [currentUser.id]:{ nick:currentUser.nick, color:"w", skin:currentUser.equippedSkin } }, logs:["방 생성됨"] });
       document.getElementById("roomCreatedMsg").textContent = `방 코드: ${code} (친구 입장 대기 중)`;
       attachRoom(code, "w");
     }
-
     async function joinRoom() {
       if (!db) return toast("온라인 DB가 연결되지 않았습니다.");
       const code = document.getElementById("joinCodeInput").value.trim();
       if (!/^\d{4,8}$/.test(code)) return toast("4~8자리 숫자를 입력하세요.");
       const ref = db.ref("rooms/" + code);
-      const snap = await ref.get();
-      if (!snap.exists()) return toast("존재하지 않는 방입니다.");
-      const res = await ref.child("players").transaction(players => {
-        const cur = players || {};
-        if (cur[currentUser.id]) return cur;
-        if (Object.keys(cur).length >= 2) return;
-        cur[currentUser.id] = { nick: currentUser.nick, color: "b", skin: currentUser.equippedSkin };
-        return cur;
-      });
+      if (!(await ref.get()).exists()) return toast("존재하지 않는 방입니다.");
+      const res = await ref.child("players").transaction(players => { const cur = players || {}; if (cur[currentUser.id]) return cur; if (Object.keys(cur).length >= 2) return; cur[currentUser.id] = { nick:currentUser.nick, color:"b", skin:currentUser.equippedSkin }; return cur; });
       if (!res.committed) return toast("이미 2명이 차 있어 입장할 수 없습니다.");
-      attachRoom(code, (res.snapshot.val()[currentUser.id] || {}).color || "b");
+      attachRoom(code, (res.snapshot.val()[currentUser.id]||{}).color || "b");
     }
-
     function attachRoom(code, myColor) {
-      cleanupRoom();
-      roomCode = code;
-      roomRef = db.ref("rooms/" + code);
+      cleanupRoom(); roomCode = code; roomRef = db.ref("rooms/" + code);
       roomRef.on("value", snap => {
         const d = snap.val(); if (!d) return;
         const players = Object.values(d.players || {});
-        const pW = players.find(p => p.color === "w");
-        const pB = players.find(p => p.color === "b");
-        game = {
-          mode: "friend", code, target: d.target || 3, limit: d.limit ?? null, myColor,
-          board: d.board || initBoard(), turn: d.turn || "w", scoreW: d.scoreW || 0, scoreB: d.scoreB || 0,
-          skinW: pW ? pW.skin : "classic", skinB: pB ? pB.skin : "classic",
-          count: players.length, logs: d.logs || [], ended: false
-        };
+        game = { mode:"friend", code, target:d.target||3, limit:d.limit??null, myColor, board:d.board||initBoard(), turn:d.turn||"w", scoreW:d.scoreW||0, scoreB:d.scoreB||0, skinW:(players.find(p=>p.color==="w")||{}).skin||"classic", skinB:(players.find(p=>p.color==="b")||{}).skin||"classic", count:players.length, logs:d.logs||[], ended:false };
         showGame(); resetTimer(); renderGame();
       });
     }
-
     function cleanupRoom() { clearInterval(timer); if (roomRef) { roomRef.off(); roomRef = null; } roomCode = null; }
     function showGame() { document.getElementById("lobbyScreen").classList.add("hidden"); document.getElementById("gameScreen").classList.remove("hidden"); }
     function leaveGame() { cleanupRoom(); game = null; sel = null; moves = []; document.getElementById("gameScreen").classList.add("hidden"); document.getElementById("lobbyScreen").classList.remove("hidden"); renderHud(); }
-
     function resetTimer() {
       clearInterval(timer);
       if (!game || game.limit == null) { document.getElementById("gameTimer").textContent = "제한없음"; return; }
-      let rem = game.limit;
-      const draw = () => { document.getElementById("gameTimer").textContent = `${rem}초`; };
-      draw();
-      timer = setInterval(() => {
-        rem -= 1; draw();
-        if (rem <= 0) { clearInterval(timer); finishRound(game.turn === "w" ? "b" : "w", "시간 초과"); }
-      }, 1000);
+      let rem = game.limit; const draw = () => { document.getElementById("gameTimer").textContent = `${rem}초`; }; draw();
+      timer = setInterval(() => { rem -= 1; draw(); if (rem <= 0) { clearInterval(timer); finishRound(game.turn==="w"?"b":"w", "시간 초과"); } }, 1000);
     }
-
     function renderGame() {
       if (!game) return;
-      const conflict = game.skinW === game.skinB;
-      const boardEl = document.getElementById("board");
-      boardEl.innerHTML = "";
+      const conflict = game.skinW === game.skinB, boardEl = document.getElementById("board"); boardEl.innerHTML = "";
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const sq = document.createElement("div");
-        const light = (r + c) % 2 === 0;
+        const sq = document.createElement("div"), light = (r+c)%2 === 0;
         sq.className = "sq " + (conflict ? (light ? "fallback-light" : "fallback-dark") : (light ? "neon-light" : "neon-dark"));
-        if (sel && sel[0] === r && sel[1] === c) sq.classList.add("sel");
-        if (moves.some(([mr, mc]) => mr === r && mc === c)) sq.classList.add("move");
+        if (sel && sel[0]===r && sel[1]===c) sq.classList.add("sel");
+        if (moves.some(([mr,mc])=>mr===r&&mc===c)) sq.classList.add("move");
         const p = game.board[r][c];
         if (p) {
-          const sp = document.createElement("span");
-          const skinId = conflict ? "classic" : (p[0] === "w" ? game.skinW : game.skinB);
-          const sObj = SKINS.find(x => x.id === skinId) || SKINS[0];
-          sp.className = "piece-preview " + (p[0] === "w" ? sObj.w : sObj.b);
-          sp.textContent = GLYPHS[p];
-          sq.appendChild(sp);
+          const sp = document.createElement("span"), skinId = conflict ? "classic" : (p[0]==="w"?game.skinW:game.skinB), sObj = SKINS.find(x=>x.id===skinId)||SKINS[0];
+          sp.className = "piece-preview " + (p[0]==="w"?sObj.w:sObj.b); sp.textContent = GLYPHS[p]; sq.appendChild(sp);
         }
-        sq.onclick = () => onSq(r, c);
-        boardEl.appendChild(sq);
+        sq.onclick = () => onSq(r, c); boardEl.appendChild(sq);
       }
-      document.getElementById("gameTitle").textContent = game.mode === "ai" ? `AI (${game.diff})` : `방 ${game.code}`;
+      document.getElementById("gameTitle").textContent = game.mode==="ai" ? `AI (${game.diff})` : `방 ${game.code}`;
       document.getElementById("gameScore").textContent = `${game.scoreW} : ${game.scoreB} (목표 ${game.target})`;
-      document.getElementById("turnText").textContent = game.turn === "w" ? "백(W) 차례" : "흑(B) 차례";
-      document.getElementById("statusText").textContent = conflict
-        ? "양쪽 스킨이 같아 이번 판만 기본 흑/백 판으로 전환됐습니다."
-        : (game.turn === game.myColor ? "내 차례입니다." : "상대 차례 대기 중...");
-      document.getElementById("roomMeta").textContent = game.mode === "friend" ? `접속 인원: ${game.count || 1}/2` : "";
+      document.getElementById("turnText").textContent = game.turn==="w" ? "백(W) 차례" : "흑(B) 차례";
+      document.getElementById("statusText").textContent = conflict ? "양쪽 스킨이 같아 이번 판만 기본 흑/백 판으로 전환됐습니다." : (game.turn===game.myColor ? "내 차례입니다." : "상대 차례 대기 중...");
+      document.getElementById("roomMeta").textContent = game.mode==="friend" ? `접속 인원: ${game.count||1}/2` : "";
       document.getElementById("moveLog").innerHTML = game.logs.slice(-14).reverse().map(x => `<div>• ${x}</div>`).join("");
     }
-
     async function onSq(r, c) {
       if (!game || game.ended) return;
-      if (game.mode === "friend" && (game.count || 1) < 2) return toast("친구가 아직 입장하지 않았습니다.");
+      if (game.mode==="friend" && (game.count||1)<2) return toast("친구가 아직 입장하지 않았습니다.");
       if (game.turn !== game.myColor) return;
-      if (sel && moves.some(([mr, mc]) => mr === r && mc === c)) {
-        await movePiece(sel[0], sel[1], r, c);
-        sel = null; moves = [];
-        return;
-      }
+      if (sel && moves.some(([mr,mc])=>mr===r&&mc===c)) { await movePiece(sel[0], sel[1], r, c); sel = null; moves = []; return; }
       const p = game.board[r][c];
-      if (p && p[0] === game.myColor) { sel = [r, c]; moves = legal(game.board, r, c); renderGame(); }
-      else { sel = null; moves = []; renderGame(); }
+      if (p && p[0]===game.myColor) { sel = [r,c]; moves = legal(game.board,r,c); renderGame(); } else { sel = null; moves = []; renderGame(); }
     }
-
     async function movePiece(sr, sc, dr, dc) {
-      const p = game.board[sr][sc];
-      const cap = game.board[dr][dc];
-      game.board[dr][dc] = p[1] === "P" && (dr === 0 || dr === 7) ? p[0] + "Q" : p;
-      game.board[sr][sc] = null;
-      game.logs.push(`${p} (${sr},${sc})→(${dr},${dc})`);
-      beep(cap ? 760 : 500);
-      game.turn = game.turn === "w" ? "b" : "w";
-
-      if (cap && cap[1] === "K") return finishRound(p[0], "킹 포획");
-      if (!hasLegal(game.board, game.turn)) return finishRound(inCheck(game.board, game.turn) ? p[0] : "draw", inCheck(game.board, game.turn) ? "체크메이트" : "스테일메이트");
-
-      if (game.mode === "friend" && roomRef) {
-        await roomRef.update({ board: game.board, turn: game.turn, logs: game.logs });
-      } else {
-        renderGame(); resetTimer();
-        if (game.mode === "ai" && game.turn === "b") setTimeout(aiTurn, 320);
-      }
+      const p = game.board[sr][sc], cap = game.board[dr][dc];
+      game.board[dr][dc] = p[1]==="P" && (dr===0||dr===7) ? p[0]+"Q" : p; game.board[sr][sc] = null;
+      game.logs.push(`${p} (${sr},${sc})→(${dr},${dc})`); game.turn = game.turn==="w" ? "b" : "w";
+      if (cap && cap[1]==="K") return finishRound(p[0], "킹 포획");
+      if (!hasLegal(game.board, game.turn)) return finishRound(inCheck(game.board,game.turn)?p[0]:"draw", inCheck(game.board,game.turn)?"체크메이트":"스테일메이트");
+      if (game.mode==="friend" && roomRef) await roomRef.update({ board:game.board, turn:game.turn, logs:game.logs });
+      else { renderGame(); resetTimer(); if (game.mode==="ai" && game.turn==="b") setTimeout(aiTurn, 320); }
     }
-
     function aiTurn() {
-      if (!game || game.ended || game.turn !== "b") return;
+      if (!game || game.ended || game.turn!=="b") return;
       const list = [];
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (game.board[r][c] && game.board[r][c][0] === "b") {
-        legal(game.board, r, c).forEach(([nr, nc]) => {
-          const cap = game.board[nr][nc];
-          list.push({ r, c, nr, nc, sc: cap ? (VAL[cap[1]] || 1) : 0 });
-        });
-      }
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (game.board[r][c] && game.board[r][c][0]==="b") legal(game.board,r,c).forEach(([nr,nc]) => { const cap = game.board[nr][nc]; list.push({ r,c,nr,nc,sc:cap?(VAL[cap[1]]||1):0 }); });
       if (!list.length) return;
-      list.sort((a, b) => b.sc - a.sc);
-      const pick = game.diff === "easy" ? list[Math.floor(Math.random() * list.length)]
-        : game.diff === "normal" ? list[Math.floor(Math.random() * Math.min(3, list.length))]
-        : list[0];
+      list.sort((a,b)=>b.sc-a.sc);
+      const pick = game.diff==="easy" ? list[Math.floor(Math.random()*list.length)] : game.diff==="normal" ? list[Math.floor(Math.random()*Math.min(3,list.length))] : list[0];
       movePiece(pick.r, pick.c, pick.nr, pick.nc);
     }
-
-    async function resignMatch() {
-      if (!game || game.ended) return;
-      await finishRound(game.myColor === "w" ? "b" : "w", "기권");
-    }
-
+    async function resignMatch() { if (!game || game.ended) return; await finishRound(game.myColor==="w"?"b":"w", "기권"); }
     async function finishRound(winner, reason) {
-      game.ended = true;
-      clearInterval(timer);
-      if (winner === "w") game.scoreW += 1;
-      if (winner === "b") game.scoreB += 1;
-
-      if (game.scoreW >= game.target || game.scoreB >= game.target) {
-        const won = winner === game.myColor;
-        currentUser.coins += won ? 120 : 30;
-        currentUser.xp += won ? 40 : 15;
-        currentUser.level = Math.floor(currentUser.xp / 100) + 1;
-        await persistUser();
-        toast(`${reason}! 최종 ${game.scoreW}:${game.scoreB} (${won ? "승리 +120C" : "패배 +30C"})`);
-        if (game.mode === "friend" && roomRef) await roomRef.update({ scoreW: game.scoreW, scoreB: game.scoreB, logs: game.logs });
-        setTimeout(leaveGame, 1600);
-        return;
+      game.ended = true; clearInterval(timer);
+      if (winner==="w") game.scoreW += 1; if (winner==="b") game.scoreB += 1;
+      if (game.scoreW>=game.target || game.scoreB>=game.target) {
+        const won = winner===game.myColor; currentUser.coins += won?120:30; currentUser.xp += won?40:15; currentUser.level = Math.floor(currentUser.xp/100)+1;
+        await persistUser(); toast(`${reason}! 최종 ${game.scoreW}:${game.scoreB}`);
+        if (game.mode==="friend" && roomRef) await roomRef.update({ scoreW:game.scoreW, scoreB:game.scoreB, logs:game.logs });
+        setTimeout(leaveGame, 1600); return;
       }
-
       toast(`${reason}! 다음 라운드 (${game.scoreW}:${game.scoreB})`);
       game.board = initBoard(); game.turn = "w"; game.ended = false;
-      if (game.mode === "friend" && roomRef) {
-        await roomRef.update({ board: game.board, turn: "w", scoreW: game.scoreW, scoreB: game.scoreB, logs: game.logs });
-      } else { resetTimer(); renderGame(); }
+      if (game.mode==="friend" && roomRef) await roomRef.update({ board:game.board, turn:"w", scoreW:game.scoreW, scoreB:game.scoreB, logs:game.logs });
+      else { resetTimer(); renderGame(); }
     }
   </script>
 </body>
